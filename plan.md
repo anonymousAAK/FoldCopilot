@@ -42,7 +42,7 @@
 
 ### 3. Technical architecture
 
-- **Framework**: FastMCP 3.x (Python) over the official SDK. FastMCP 3.0 wraps Docket (originally built by Prefect, "processes millions of concurrent tasks every day") and gives `@mcp.tool(task=True)` decorators implementing MCP SEP-1686 (background-task protocol) — exactly the primitive for 2–5 minute folds. Clients receive a task ID immediately, then poll/stream for progress and result.
+- **Framework**: Rust on the official Rust MCP SDK (`rmcp`), shipped as a single static binary. Long folds report MCP progress notifications; remote GPU jobs go through the `foldcopilot-worker` service (`deploy/`).
 - **Transport**: Streamable HTTP per MCP spec 2025-11-25, with stdio fallback for local desktop MCP clients. Google ADK 1.25.1 (March 2026) added native streaming progress events; do not roll your own polling.
 - **Long-running jobs**: `await ctx.report_progress` + structured stage messages ("MSA done", "diffusion step 12/200", "ranking models", "physics relax"). Use Redis-backed Docket for persistence — in-memory storage drops jobs on restart and is unfit for production.
 - **Large binaries**: never return raw PDB/CIF/PAE in tool responses. Stash to object store (S3/MinIO/local-disk presigned URLs); return URIs plus a compact JSON summary (mean pLDDT per chain, top-N low-confidence spans, RMSD vs reference, PAE matrix hash). Keep MCP responses < ~50 kB; let the model fetch detail via a `read_resource` follow-up.

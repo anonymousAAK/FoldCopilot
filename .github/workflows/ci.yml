@@ -7,31 +7,33 @@ on:
     branches: [main]
 
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  CARGO_TERM_COLOR: always
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        python-version: ["3.11", "3.12", "3.13"]
+        os: [ubuntu-latest, macos-latest]
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          python-version: ${{ matrix.python-version }}
+          components: clippy, rustfmt
 
-      - name: Install dependencies
-        run: pip install -e ".[dev]"
+      - uses: Swatinem/rust-cache@v2
 
-      - name: Lint with ruff
-        run: ruff check src/ tests/
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Lint with clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
 
       - name: Run tests
-        run: pytest tests/ -q --tb=short
+        run: cargo test --all-features
 
-      - name: Check server loads
-        run: python -c "from foldcopilot.server import mcp; print('Server loaded OK')"
+      - name: Check server starts
+        run: ./target/debug/foldcopilot --version

@@ -1,7 +1,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/MCP-Native-5A67D8?style=for-the-badge" alt="MCP Native" />
   <img src="https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge" alt="MIT License" />
-  <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+" />
+  <img src="https://img.shields.io/badge/Rust-1.88+-B7410E?style=for-the-badge&logo=rust&logoColor=white" alt="Rust 1.88+" />
   <img src="https://img.shields.io/badge/Backends-Boltz--2_|_OpenFold3_|_Chai--1_|_AF3_|_AQAffinity_|_Protenix--v2-F59E0B?style=for-the-badge" alt="Backends" />
 </p>
 
@@ -71,18 +71,25 @@ FoldCopilot fixes this. It sits between prediction backends and the researcher, 
 
 ### Install
 
+FoldCopilot is a single self-contained binary written in Rust.
+
 ```bash
-pip install foldcopilot
+# From source (requires Rust 1.88+, https://rustup.rs)
+cargo install --git https://github.com/anonymousAAK/FoldCopilot foldcopilot
+
+# Or download a prebuilt binary for Linux / macOS / Windows from the GitHub Releases page
 ```
+
+Optional OpenTelemetry trace export: `cargo install ... --features observability`.
 
 ### Run as MCP Server
 
 ```bash
-# Stdio transport (desktop MCP clients, IDEs)
+# Stdio transport (default; desktop MCP clients, IDEs)
 foldcopilot
 
-# Or with Python
-python -m foldcopilot.server
+# Streamable HTTP transport on http://127.0.0.1:8000/mcp
+foldcopilot --transport http --host 127.0.0.1 --port 8000
 ```
 
 ### MCP Client Configuration
@@ -203,11 +210,11 @@ FoldCopilot will:
                               |  MCP client/LLM  |
                               +--------+---------+
                                        |
-                                  MCP Protocol (task=True for predictions)
+                                  MCP Protocol (stdio / streamable HTTP)
                                        |
                               +--------v---------+
                               |   FoldCopilot    |
-                              |   32 MCP Tools   |
+                              |   34 MCP Tools   |
                               +--------+---------+
                                        |
           +----------+---------+-------+--------+-----------+
@@ -269,15 +276,16 @@ Chai-2               --> NOT supported. Closed API, ToS prohibits relay.
 FoldCopilot is a client. Bring your own GPU:
 
 ```bash
-# Local GPU
+# Local GPU: install the backend CLI you want on PATH (e.g. Boltz-2)
 pip install boltz
 
-# Cloud GPU (Modal)
-modal run deploy/modal_boltz2.py
-
-# Cloud GPU (RunPod)
-runpodctl start --gpu A100 --image boltz2:latest
+# Remote GPU: run the Rust GPU worker image anywhere (RunPod, cloud VM, Kubernetes)
+docker build -f deploy/Dockerfile.worker -t foldcopilot-worker .
+docker run --gpus all -p 8000:8000 foldcopilot-worker
+export BOLTZ2_ENDPOINT=http://<gpu-host>:8000
 ```
+
+See [`deploy/README.md`](deploy/README.md) for RunPod and NVIDIA NIM setups.
 
 ---
 
@@ -336,22 +344,22 @@ FoldCopilot's hallucination detection was developed against the dataset from [ar
 ### Test Coverage
 
 ```
-175 tests | 12 test modules | All passing
+273 tests | cargo test | All passing
 ```
 
 ```
-tests/test_confidence.py       15 tests  (pLDDT bucketing, span detection, hallucination)
-tests/test_foldseek.py         13 tests  (alignment parsing, UniProt extraction)
-tests/test_predict.py          20 tests  (license routing, AF3 gate, validation, manifests)
-tests/test_ensemble.py         25 tests  (RMSD, agreement classification, span detection)
-tests/test_validation.py       22 tests  (sequence, UniProt, PDB input validation)
-tests/test_annotations.py      18 tests  (AlphaMissense, AlphaFill, hotspots)
-tests/test_verticals.py         8 tests  (Antibody CDR, Kinase, GPCR packs)
-tests/test_education.py        18 tests  (pLDDT/PAE/hallucination explanations)
-tests/test_benchmarks.py       10 tests  (GDT-TS, batch eval, reports)
-tests/test_notebook_export.py   7 tests  (confidence + benchmark notebook export)
-tests/test_fold_drift.py        6 tests  (drift detection, manifest scanning)
-tests/test_tmalphaFold.py       4 tests  (membrane topology, OPM, combined context)
+src/tools/ensemble.rs           33 tests  (RMSD, agreement classification, span detection, parity)
+src/tools/benchmarks.rs         24 tests  (GDT-TS, batch eval, pLDDT calibration, reports)
+src/tools/confidence.rs         20 tests  (pLDDT bucketing, spans, hallucinations, IDR strategy)
+src/tools/fold_drift.rs         16 tests  (drift detection, manifest scanning)
+src/tools/education.rs          14 tests  (pLDDT/PAE/hallucination explanations)
+src/tools/design_validation.rs  13 tests  (design verdicts, low-confidence spans, guidance)
+src/clients/boltz2.rs           13 tests  (inputs, output parsing, fake-CLI runs, NIM)
+src/clients/foldseek.rs         11 tests  (submit/poll round trip, alignment parsing)
+src/tools/verticals.rs          11 tests  (Antibody CDRs, Kinase, GPCR packs)
+other modules                  116 tests  (clients, models, validation, sanitisation, server)
+tests/golden.rs                  1 test   (assess_confidence output identical to reference)
+tests/mcp_stdio.rs               1 test   (full JSON-RPC session against the binary)
 ```
 
 ---
@@ -414,10 +422,10 @@ FoldCopilot is MIT-licensed and welcomes contributions. Areas of high impact:
 
 ```bash
 # Development setup
-git clone https://github.com/adarsh/FoldCopilot.git
+git clone https://github.com/anonymousAAK/FoldCopilot.git
 cd FoldCopilot
-pip install -e ".[dev]"
-pytest
+cargo test
+cargo clippy --all-targets --all-features -- -D warnings
 ```
 
 ---

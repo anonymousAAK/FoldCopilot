@@ -1,4 +1,4 @@
-//! Benchmarking harness (port of `tools/benchmarks.py`).
+//! Benchmarking harness.
 use std::time::Instant;
 
 use anyhow::{Result, anyhow};

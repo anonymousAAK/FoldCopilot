@@ -1,33 +1,66 @@
-name: Publish to PyPI
+name: Release
 
 on:
   release:
     types: [published]
 
 permissions:
-  id-token: write
+  contents: write
 
 env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  CARGO_TERM_COLOR: always
 
 jobs:
-  publish:
-    runs-on: ubuntu-latest
-    environment: pypi
+  binaries:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-13, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
         with:
-          python-version: "3.12"
+          targets: ${{ matrix.target }}
 
-      - name: Install build tools
-        run: pip install build
+      - name: Build release binaries
+        run: cargo build --release --locked --target ${{ matrix.target }} --bins
 
-      - name: Build package
-        run: python -m build
+      - name: Package
+        shell: bash
+        run: |
+          name="foldcopilot-${{ github.event.release.tag_name }}-${{ matrix.target }}"
+          mkdir -p "$name"
+          ext=""; [[ "${{ matrix.target }}" == *windows* ]] && ext=".exe"
+          cp "target/${{ matrix.target }}/release/foldcopilot$ext" "target/${{ matrix.target }}/release/foldcopilot-worker$ext" README.md LICENSE "$name/"
+          if [[ "$ext" == ".exe" ]]; then 7z a "$name.zip" "$name" > /dev/null; echo "ASSET=$name.zip" >> "$GITHUB_ENV"
+          else tar czf "$name.tar.gz" "$name"; echo "ASSET=$name.tar.gz" >> "$GITHUB_ENV"; fi
 
-      - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Upload to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: gh release upload "${{ github.event.release.tag_name }}" "$ASSET" --clobber
+
+  crates-io:
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+    needs: binaries
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Publish
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then echo "CARGO_REGISTRY_TOKEN not set; skipping crates.io publish"; exit 0; fi
+          cargo publish --locked

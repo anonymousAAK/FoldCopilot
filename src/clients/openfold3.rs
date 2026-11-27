@@ -1,4 +1,4 @@
-//! OpenFold3 prediction client (port of `clients/openfold3_client.py`); also serves AF3 and AQAffinity modes.
+//! OpenFold3 prediction client; also serves AF3 and AQAffinity modes.
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 

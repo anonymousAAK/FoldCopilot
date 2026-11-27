@@ -1,7 +1,7 @@
 ---
 title: 'FoldCopilot: A Confidence-Aware Interpretation Copilot for Protein Structure Predictions via the Model Context Protocol'
 tags:
-  - Python
+  - Rust
   - protein structure prediction
   - AlphaFold
   - confidence interpretation
@@ -21,7 +21,7 @@ bibliography: paper.bib
 
 # Summary
 
-FoldCopilot is an open-source Model Context Protocol (MCP) server that provides confidence-aware interpretation of protein structure predictions. It integrates six prediction backends --- Boltz-2, OpenFold3, Chai-1, Protenix-v2, AlphaFold 3 (BYO-weights), and AQAffinity --- with structured confidence analysis, intrinsically disordered region (IDR) cross-validation against DisProt and MobiDB, cross-model ensemble disagreement detection, and therapeutic-area vertical analysis packs for antibodies, kinases, and GPCRs. Implemented in Python atop FastMCP 3.x, FoldCopilot exposes 33 MCP tools that enable large language model (LLM) agents to autonomously assess, compare, and interpret protein structures with scientific rigor. Every prediction is accompanied by a reproducibility manifest, and every confidence assessment embeds uncertainty caveats to prevent over-interpretation of computational models.
+FoldCopilot is an open-source Model Context Protocol (MCP) server that provides confidence-aware interpretation of protein structure predictions. It integrates six prediction backends --- Boltz-2, OpenFold3, Chai-1, Protenix-v2, AlphaFold 3 (BYO-weights), and AQAffinity --- with structured confidence analysis, intrinsically disordered region (IDR) cross-validation against DisProt and MobiDB, cross-model ensemble disagreement detection, and therapeutic-area vertical analysis packs for antibodies, kinases, and GPCRs. Implemented in Rust atop the official Rust MCP SDK (rmcp), FoldCopilot exposes 34 MCP tools that enable large language model (LLM) agents to autonomously assess, compare, and interpret protein structures with scientific rigor. Every prediction is accompanied by a reproducibility manifest, and every confidence assessment embeds uncertainty caveats to prevent over-interpretation of computational models.
 
 # Statement of Need
 
@@ -53,10 +53,10 @@ FoldCopilot's feature set is organized around confidence interpretation as the p
 
 # Implementation
 
-FoldCopilot is implemented in Python using FastMCP 3.x [@fastmcp] atop the Model Context Protocol specification [@mcp_spec]. Data models are defined with Pydantic for runtime validation and serialization. Long-running structure predictions use the `@mcp.tool(task=True)` decorator implementing the MCP background-task protocol, allowing clients to receive a task identifier immediately and poll for progress updates (e.g., "MSA complete", "diffusion step 12/200", "ranking models"). A content-addressed cache keyed on `(sequence_hash, model_version, params_hash)` avoids redundant GPU-intensive computations. Raw PDB/CIF files are stored locally; MCP responses contain compact JSON summaries with file paths, keeping payloads under 50 KB. OpenTelemetry instrumentation provides per-tool-call traces and timing metrics. The server operates as a client-only architecture: it orchestrates prediction backends installed on user-supplied compute (local GPU, Modal, RunPod, or NVIDIA NIM) and hosts no inference itself. The test suite comprises 205 tests across 15 modules covering confidence analysis, ensemble comparison, prediction routing, input validation, annotations, therapeutic verticals, education mode, benchmarking, notebook export, fold-drift detection, and observability.
+FoldCopilot is implemented in Rust on the official Rust SDK for the Model Context Protocol [@rmcp; @mcp_spec], and ships as a single self-contained binary serving the stdio and Streamable HTTP transports. Data models are strongly typed and serialised with serde, and every tool input is validated at the system boundary. Long-running structure predictions report MCP progress notifications (e.g. "Running MSA alignment", "Parsing output and building reproducibility manifest") so clients can track jobs. Upstream responses (AFDB, DisProt, MobiDB, AlphaFill, AlphaMissense, TMalphaFold) are cached on disk in a content-addressed layout to avoid redundant network calls. Raw PDB/CIF files are stored locally; MCP responses contain compact JSON summaries with file paths, keeping payloads under 50 KB. Every tool call is traced with OpenTelemetry-compatible spans carrying the tool name, an input-parameter hash, duration and status, exportable over OTLP. The server operates as a client-only architecture: it orchestrates prediction backends installed on user-supplied compute (local GPU, a containerised GPU worker on RunPod or any cloud VM, or NVIDIA NIM) and hosts no inference itself. The test suite comprises 273 tests covering confidence analysis, ensemble comparison, prediction routing, input validation, annotations, therapeutic verticals, education mode, benchmarking, notebook export, fold-drift detection, observability, golden-output regression tests and an end-to-end JSON-RPC session against the compiled server.
 
 # Acknowledgements
 
-FoldCopilot builds upon the foundational work of the AlphaFold team at DeepMind, the Boltz team at MIT, the AlQuraishi Lab (OpenFold3), Chai Discovery, the ByteDance Research team (Protenix), and the Foldseek developers. The DisProt and MobiDB databases provide essential ground truth for disorder annotation. The FastMCP framework and the Model Context Protocol specification provide the protocol infrastructure. We thank the open-source structural biology community for making this work possible.
+FoldCopilot builds upon the foundational work of the AlphaFold team at DeepMind, the Boltz team at MIT, the AlQuraishi Lab (OpenFold3), Chai Discovery, the ByteDance Research team (Protenix), and the Foldseek developers. The DisProt and MobiDB databases provide essential ground truth for disorder annotation. The Model Context Protocol specification and its Rust SDK provide the protocol infrastructure. We thank the open-source structural biology community for making this work possible.
 
 # References

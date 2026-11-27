@@ -1,4 +1,4 @@
-//! AFDB lookup tools (port of `tools/afdb.py`).
+//! AFDB lookup tools.
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
 

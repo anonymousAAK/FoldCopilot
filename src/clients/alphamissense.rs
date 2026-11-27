@@ -1,4 +1,4 @@
-//! AlphaMissense client — missense variant pathogenicity predictions (port of `clients/alphamissense_client.py`).
+//! AlphaMissense client — missense variant pathogenicity predictions.
 //!
 //! AlphaMissense (Cheng et al., Science 2023) predicts pathogenicity of all possible single
 //! amino acid substitutions. Data is served from the AFDB files endpoint.

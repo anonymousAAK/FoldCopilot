@@ -1,4 +1,4 @@
-//! Chai-1 prediction client (port of `clients/chai1_client.py`).
+//! Chai-1 prediction client.
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 

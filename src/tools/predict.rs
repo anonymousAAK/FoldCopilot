@@ -1,4 +1,4 @@
-//! Prediction tools (port of `tools/predict.py`).
+//! Prediction tools.
 use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedSender;
 

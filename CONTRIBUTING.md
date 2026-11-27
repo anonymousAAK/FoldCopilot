@@ -5,21 +5,21 @@ Thank you for your interest in contributing to FoldCopilot — a confidence-awar
 ## Getting Started
 
 1. Fork and clone the repository
-2. Install in development mode:
+2. Build:
    ```bash
-   pip install -e ".[dev]"
+   cargo build
    ```
 3. Run tests:
    ```bash
-   pytest tests/ -q
+   cargo test
    ```
 
 ## Development Setup
 
-- Python 3.11+
-- Dependencies: `pip install -e ".[dev,tasks,observability]"`
-- Linter: `ruff check src/ tests/`
-- Formatter: `ruff format src/ tests/`
+- Rust 1.88+ (install with [rustup](https://rustup.rs))
+- Optional OpenTelemetry export: `cargo build --features observability`
+- Linter: `cargo clippy --all-targets --all-features -- -D warnings`
+- Formatter: `cargo fmt`
 
 ## How to Contribute
 
@@ -27,7 +27,7 @@ Thank you for your interest in contributing to FoldCopilot — a confidence-awar
 Open an issue with:
 - Steps to reproduce
 - Expected vs actual behavior
-- Python version and OS
+- FoldCopilot version (`foldcopilot --version`) and OS
 - Backend being used (if prediction-related)
 
 ### Feature Requests
@@ -39,38 +39,38 @@ Open an issue describing:
 ### Pull Requests
 1. Create a feature branch from `main`
 2. Write tests for new functionality
-3. Ensure all tests pass: `pytest tests/ -q`
-4. Run linter: `ruff check src/ tests/`
+3. Ensure all tests pass: `cargo test`
+4. Run linter and formatter: `cargo clippy --all-targets --all-features -- -D warnings` and `cargo fmt`
 5. Keep PRs focused — one feature or fix per PR
 6. Update README.md if adding new tools
 
 ### Adding a New Prediction Backend
-1. Create a client in `src/foldcopilot/clients/` following the `boltz2_client.py` pattern
-2. Add the backend enum to `src/foldcopilot/models/prediction.py`
-3. Add license routing in `BACKEND_LICENSES`
-4. Wire into `src/foldcopilot/tools/predict.py`
-5. Register the tool in `src/foldcopilot/server.py`
-6. Add tests in `tests/`
+1. Create a client in `src/clients/` following the `boltz2.rs` pattern (shared helpers live in `backend_common.rs`)
+2. Add the backend to `PredictionBackend` in `src/models/prediction.rs`
+3. Add license routing in `PredictionBackend::license`
+4. Wire into `src/tools/predict.rs`
+5. Add tests (unit tests next to the code, end-to-end tests in `tests/`)
 7. Update `README.md` backend table
 
 ### Adding a New MCP Tool
-1. Implement logic in the appropriate `src/foldcopilot/tools/` module
-2. Register with `@mcp.tool()` in `server.py`
-3. Write a clear multi-sentence docstring (Smithery scores tool descriptions)
-4. Add tests
-5. Update tool count in `.well-known/mcp.json`
+1. Implement logic in the appropriate `src/tools/` module
+2. Add the tool's name, description and JSON input schema to `src/server/tools.json`
+3. Dispatch it in `FoldCopilotServer::dispatch` (`src/server/mod.rs`)
+4. Write a clear multi-sentence description (Smithery scores tool descriptions)
+5. Add tests
+6. Update the tool list and count in `.well-known/mcp.json` and `.well-known/mcp/server-card.json`
 
 ## Code Style
 - Follow existing patterns in the codebase
-- Use type annotations
 - Validate inputs at system boundaries (user input, external APIs)
-- Use `httpx.AsyncClient` for HTTP calls with explicit timeouts
-- Return structured dicts from tools, not raw strings
+- Make HTTP calls through `Ctx` (`src/context.rs`) with explicit timeouts and configurable endpoints
+- Return structured JSON objects from tools, not raw strings
+- Keep `cargo clippy -D warnings` and `cargo fmt --check` clean
 
 ## Testing
-- All tests in `tests/` directory
-- Use `unittest.mock` for external API calls
-- Mock at the HTTP level, not at the function level
+- Unit tests live in `#[cfg(test)]` modules next to the code; end-to-end tests in `tests/`
+- Mock external APIs at the HTTP level with `wiremock` and a `Ctx` pointed at the mock server (`Endpoints::mock`)
+- Use temporary directories for the cache (`Ctx::new(tempdir, ...)`)
 - Test both success and error paths
 
 ## Code of Conduct

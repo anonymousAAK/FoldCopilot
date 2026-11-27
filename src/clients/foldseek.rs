@@ -1,4 +1,4 @@
-//! Foldseek webserver client (port of `clients/foldseek_client.py`).
+//! Foldseek webserver client.
 use std::cmp::Ordering;
 use std::path::PathBuf;
 

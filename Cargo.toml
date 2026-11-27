@@ -2,6 +2,7 @@
 name = "foldcopilot"
 version = "1.1.0"
 edition = "2024"
+rust-version = "1.88"
 description = "Confidence-aware interpretation copilot for protein structure predictions (MCP server)"
 license = "MIT"
 repository = "https://github.com/anonymousAAK/FoldCopilot"
@@ -9,6 +10,7 @@ readme = "README.md"
 keywords = ["mcp", "alphafold", "protein", "structure", "bioinformatics"]
 categories = ["science", "command-line-utilities"]
 authors = ["Adarsh"]
+include = ["src/**/*", "tests/**/*", ".well-known/**/*", "Cargo.toml", "Cargo.lock", "README.md", "LICENSE", "rustfmt.toml"]
 
 [lib]
 name = "foldcopilot"

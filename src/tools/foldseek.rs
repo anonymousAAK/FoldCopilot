@@ -1,4 +1,4 @@
-//! Foldseek structural search tools (port of `tools/foldseek.py`).
+//! Foldseek structural search tools.
 use anyhow::Result;
 use serde_json::{Value, json};
 

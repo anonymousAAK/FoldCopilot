@@ -1,4 +1,4 @@
-//! DisProt API client (port of `clients/disprot_client.py`).
+//! DisProt API client.
 use std::collections::HashSet;
 use std::path::PathBuf;
 

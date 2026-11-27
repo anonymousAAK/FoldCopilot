@@ -1,4 +1,4 @@
-//! Design validation (port of `tools/design_validation.py`).
+//! Design validation.
 use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
 use serde_json::{Value, json};

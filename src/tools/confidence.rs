@@ -1,4 +1,4 @@
-//! assess_confidence (port of `tools/confidence.py`).
+//! assess_confidence.
 use std::collections::BTreeSet;
 
 use anyhow::{Result, anyhow, bail};

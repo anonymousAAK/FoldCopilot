@@ -1,4 +1,4 @@
-//! AlphaFold Database API client (port of `clients/afdb_client.py`).
+//! AlphaFold Database API client.
 //!
 //! Cache: `{cache_root}/afdb/{uniprot_id}_{data_type}_{sha256("{id}:{type}")[:16]}.json`.
 use std::collections::BTreeMap;

@@ -1,4 +1,4 @@
-//! Therapeutic vertical packs (port of `tools/verticals.py`).
+//! Therapeutic vertical packs.
 use anyhow::{Result, anyhow, bail};
 use serde_json::{Value, json};
 

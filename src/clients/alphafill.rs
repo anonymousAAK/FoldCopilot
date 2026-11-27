@@ -1,4 +1,4 @@
-//! AlphaFill API client — cofactor and ligand transplantation (port of `clients/alphafill_client.py`).
+//! AlphaFill API client — cofactor and ligand transplantation.
 //!
 //! AlphaFill (Hekkelman et al., Nature Methods 2023) transplants ligands,
 //! cofactors, and ions from experimental PDB structures into AlphaFold models.

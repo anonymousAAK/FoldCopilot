@@ -1,4 +1,4 @@
-//! Fold-drift tracker (port of `tools/fold_drift.py`).
+//! Fold-drift tracker.
 use std::path::Path;
 use std::process::Command;
 

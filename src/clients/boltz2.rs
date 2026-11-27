@@ -1,4 +1,4 @@
-//! Boltz-2 prediction client (port of `clients/boltz2_client.py`).
+//! Boltz-2 prediction client.
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 

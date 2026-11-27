@@ -1,4 +1,4 @@
-//! TMalphaFold / OPM client — membrane orientation data (port of `clients/tmalphaFold_client.py`).
+//! TMalphaFold / OPM client — membrane orientation data.
 //!
 //! TMalphaFold provides predicted transmembrane topology for AlphaFold structures. OPM
 //! (Orientations of Proteins in Membranes) provides experimentally validated membrane boundaries.

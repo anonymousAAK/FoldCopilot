@@ -1,4 +1,4 @@
-//! Notebook export (port of `tools/notebook_export.py`).
+//! Notebook export.
 use serde_json::{Value, json};
 
 use crate::util::py;

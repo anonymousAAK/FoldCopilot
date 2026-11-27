@@ -1,4 +1,4 @@
-//! Education mode (port of `tools/education.py`).
+//! Education mode.
 use serde_json::{Value, json};
 
 use crate::models::confidence::ConfidenceBucket;

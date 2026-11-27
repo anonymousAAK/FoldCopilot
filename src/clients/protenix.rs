@@ -1,4 +1,4 @@
-//! Protenix prediction client (port of `clients/protenix_client.py`).
+//! Protenix prediction client.
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 

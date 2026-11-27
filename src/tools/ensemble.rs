@@ -1,4 +1,4 @@
-//! Ensemble comparison and cross-model disagreement detection (port of `tools/ensemble.py`).
+//! Ensemble comparison and cross-model disagreement detection.
 use std::collections::HashMap;
 use std::path::Path;
 

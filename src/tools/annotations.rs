@@ -1,4 +1,4 @@
-//! AlphaMissense + AlphaFill annotation tools (port of `tools/annotations.py`).
+//! AlphaMissense + AlphaFill annotation tools.
 use anyhow::Result;
 use serde_json::{Value, json};
 

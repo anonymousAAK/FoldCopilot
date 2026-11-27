@@ -1,6 +1,9 @@
 # Smithery configuration for FoldCopilot
 # Confidence-aware interpretation copilot for protein structure predictions
 # https://smithery.ai
+#
+# Requires the `foldcopilot` binary on PATH
+# (cargo install --git https://github.com/anonymousAAK/FoldCopilot foldcopilot).
 
 startCommand:
   type: stdio
@@ -10,13 +13,16 @@ startCommand:
       NVIDIA_API_KEY:
         type: string
         description: "Optional NVIDIA NIM API key for cloud Boltz-2 inference"
+      BOLTZ2_ENDPOINT:
+        type: string
+        description: "Optional foldcopilot-worker URL for remote Boltz-2 inference"
       OTEL_EXPORTER_OTLP_ENDPOINT:
         type: string
-        description: "Optional OpenTelemetry endpoint for observability"
+        description: "Optional OpenTelemetry endpoint for observability (requires the observability build feature)"
     required: []
-  commandFunction:
-    command: python
-    args:
-      - "-m"
-      - "foldcopilot.server"
-    env: {}
+  commandFunction: |-
+    (config) => ({
+      command: "foldcopilot",
+      args: [],
+      env: Object.fromEntries(Object.entries(config).filter(([, v]) => v))
+    })

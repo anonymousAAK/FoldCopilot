@@ -1,4 +1,4 @@
-//! MobiDB API client (port of `clients/mobidb_client.py`).
+//! MobiDB API client.
 use std::collections::HashSet;
 use std::path::PathBuf;
 
