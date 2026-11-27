@@ -12,6 +12,7 @@ pub mod observability;
 pub mod server;
 pub mod tools;
 pub mod util;
+pub mod worker;
 
 pub use context::Ctx;
 
