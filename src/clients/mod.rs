@@ -4,6 +4,7 @@ pub mod alphafill;
 pub mod alphamissense;
 pub mod backend_common;
 pub mod boltz2;
+pub mod boltz2_remote;
 pub mod chai1;
 pub mod disprot;
 pub mod foldseek;
