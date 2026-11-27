@@ -1,0 +1,51 @@
+[package]
+name = "foldcopilot"
+version = "1.1.0"
+edition = "2024"
+description = "Confidence-aware interpretation copilot for protein structure predictions (MCP server)"
+license = "MIT"
+repository = "https://github.com/anonymousAAK/FoldCopilot"
+readme = "README.md"
+keywords = ["mcp", "alphafold", "protein", "structure", "bioinformatics"]
+categories = ["science", "command-line-utilities"]
+authors = ["Adarsh"]
+
+[lib]
+name = "foldcopilot"
+path = "src/lib.rs"
+
+[[bin]]
+name = "foldcopilot"
+path = "src/main.rs"
+
+[features]
+default = []
+observability = ["dep:opentelemetry", "dep:opentelemetry_sdk", "dep:opentelemetry-otlp", "dep:tracing-opentelemetry"]
+
+[dependencies]
+rmcp = { version = "3.12.0", features = ["server", "transport-io", "transport-streamable-http-server"] }
+tokio = { version = "1", features = ["full"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+hex = "0.4"
+regex = "1"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+walkdir = "2"
+which = "7"
+dirs = "6"
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+axum = "0.8"
+opentelemetry = { version = "0.31", optional = true }
+opentelemetry_sdk = { version = "0.31", optional = true, features = ["rt-tokio"] }
+opentelemetry-otlp = { version = "0.31", optional = true, features = ["grpc-tonic"] }
+tracing-opentelemetry = { version = "0.32", optional = true }
+indexmap = "2"
+
+[dev-dependencies]
+tempfile = "3"
+wiremock = "0.6"

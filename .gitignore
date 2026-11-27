@@ -39,3 +39,6 @@ htmlcov/
 .env.local
 *.pem
 credentials.json
+
+# Rust
+/target/

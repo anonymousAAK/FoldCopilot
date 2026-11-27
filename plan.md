@@ -278,7 +278,7 @@ IsoDDE                 — Proprietary, closed, inaccessible
 
 10. **JOSS paper.md.** 1000-1500 words: summary, statement of need, state of the field (vs ProteinMCP, AlphaFold-MCP, BioinfoMCP, FoldRun), acknowledgments, references.
 11. **Zenodo benchmark dataset.** Reserve DOI. Publish curated benchmark set (DisProt hallucination, CASP16, PSBench subset) as versioned CC-BY 4.0 dataset.
-13. **6 months public Git history.** Ensure public repo has been active ≥6 months before submission.
+12. **6 months public Git history.** Ensure public repo has been active ≥6 months before submission.
 
 #### P3 — Post-launch roadmap
 
