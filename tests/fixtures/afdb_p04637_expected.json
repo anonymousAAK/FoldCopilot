@@ -1,0 +1,141 @@
+{
+ "assess_confidence": {
+  "uniprot_id": "P04637",
+  "source": "afdb",
+  "model_version": "4",
+  "chain_summaries": [
+   {
+    "chain_id": "A",
+    "mean_plddt": 57.2,
+    "median_plddt": 72.0,
+    "bucket_distribution": {
+     "very_high": 0.2,
+     "high": 0.325,
+     "low": 0.075,
+     "very_low": 0.4
+    },
+    "low_confidence_spans": [
+     {
+      "start": 22,
+      "end": 40,
+      "mean_plddt": 25.8,
+      "bucket": "very_low",
+      "length": 19
+     }
+    ],
+    "residue_count": 40
+   }
+  ],
+  "overall_mean_plddt": 57.2,
+  "overall_median_plddt": 72.0,
+  "pae_summary": {
+   "mean_pae": 9.7,
+   "median_pae": 8.4,
+   "interface_pae": null,
+   "high_error_fraction": 0.432
+  },
+  "idr_flags": [
+   {
+    "source": "disprot",
+    "start": 1,
+    "end": 30,
+    "annotation": "disorder"
+   },
+   {
+    "source": "disprot",
+    "start": 100,
+    "end": 125,
+    "annotation": "disorder"
+   },
+   {
+    "source": "disprot",
+    "start": 61,
+    "end": 75,
+    "annotation": "flexible linker/spacer"
+   },
+   {
+    "source": "mobidb",
+    "start": 1,
+    "end": 35,
+    "annotation": "disorder"
+   },
+   {
+    "source": "mobidb",
+    "start": 95,
+    "end": 130,
+    "annotation": "disorder"
+   },
+   {
+    "source": "mobidb",
+    "start": 62,
+    "end": 74,
+    "annotation": "disorder_curated"
+   }
+  ],
+  "hallucination_warnings": [
+   {
+    "start": 1,
+    "end": 30,
+    "af_mean_plddt": 72.6,
+    "idr_source": "disprot",
+    "idr_annotation": "disorder",
+    "severity": "high"
+   },
+   {
+    "start": 1,
+    "end": 35,
+    "af_mean_plddt": 64.1,
+    "idr_source": "mobidb",
+    "idr_annotation": "disorder",
+    "severity": "moderate"
+   }
+  ],
+  "caveats": [
+   "pLDDT > 70 does not guarantee correctness; it indicates the model's own confidence. Always validate critical regions experimentally.",
+   "AlphaFold can hallucinate ordered structure in intrinsically disordered regions (IDRs). ~22% of IDR residues may be falsely predicted as ordered (arXiv 2510.15939).",
+   "PAE values indicate predicted alignment error between residue pairs. High PAE (>10 A) at interfaces suggests unreliable domain/chain positioning.",
+   "This assessment is for research use only. Do not use for clinical decisions."
+  ],
+  "af2_disorder_regions": [
+   {
+    "start": 25,
+    "end": 40,
+    "mean_plddt": 19.8,
+    "length": 16
+   }
+  ],
+  "idr_strategy_note": "For IDR identification, AF2 is preferred over AF3 — AF2 avoids structural hallucinations in disordered regions while AF3 creates them (PubMed 41454828). AF2 pLDDT < 50 identifies 1 disorder span(s) covering 16 residues. 1 AF2 disorder span(s) overlap with DisProt/MobiDB annotations (concordant — high-confidence disorder). 75 database-annotated IDR residue(s) have AF2 pLDDT >= 50 — potential hallucination risk if using AF3.",
+  "confidence_interpretation_note": "CASP16 assessment (2026) confirms monomer fold prediction is largely solved. Remaining challenges: multimers (<25% high quality), irregular secondary structures, and interaction-induced conformational changes."
+ },
+ "explain_report": {
+  "verdict": "LOW CONFIDENCE — interpret with caution",
+  "verdict_detail": "Significant portions of this structure are uncertain. Only use high-confidence regions for analysis.",
+  "overall_plddt": 57.2,
+  "plddt_explanation": {
+   "score": 57.2,
+   "bucket": "low",
+   "summary": "Low confidence",
+   "what_it_means": "AlphaFold is uncertain about this region. The predicted structure may be partially correct but could also be significantly wrong.",
+   "what_to_do": "DO NOT use this region for precise structural analysis. It might be a flexible loop, a crystal packing artifact, or an intrinsically disordered region. Validate experimentally.",
+   "analogy": "Like trying to photograph something that's moving. You get a blur — the general area is right but details are lost.",
+   "citation": "Jumper et al., Nature 2021. pLDDT is a per-residue confidence metric (0-100) representing the predicted lDDT-Ca score. See also: EBI's 'Interpreting AlphaFold structures' guide."
+  },
+  "low_confidence_regions": [
+   "Residues 22-40 (pLDDT 26, 19 residues)"
+  ],
+  "hallucination_warnings": [
+   "Residues 1-30: AF predicts order (pLDDT 73) but disprot says DISORDERED [high severity]",
+   "Residues 1-35: AF predicts order (pLDDT 64) but mobidb says DISORDERED [moderate severity]"
+  ],
+  "idr_database_hits": 6,
+  "pae_explanation": {
+   "mean_pae_angstroms": 9.7,
+   "quality": "moderate",
+   "what_it_means": "Moderate confidence in relative positioning. Individual domains are probably correct, but their exact arrangement may be off.",
+   "what_to_do": "Trust individual domain structures but be cautious about inter-domain angles and distances.",
+   "context_note": null,
+   "citation": "PAE (Predicted Aligned Error) represents the expected position error (in Angstroms) of residue X when the structure is aligned on residue Y. Evans et al., bioRxiv 2021."
+  },
+  "bottom_line": "Check flagged regions before using.Consider experimental validation for key regions."
+ }
+}

@@ -88,10 +88,7 @@ pub fn validate_uniprot_id(uniprot_id: &str) -> VResult<String> {
     }
     let n = char_len(&cleaned);
     if !(6..=10).contains(&n) {
-        return err(format!(
-            "Invalid UniProt ID length: {}. Expected 6-10 characters.",
-            repr_str(uniprot_id)
-        ));
+        return err(format!("Invalid UniProt ID length: {}. Expected 6-10 characters.", repr_str(uniprot_id)));
     }
     Ok(cleaned)
 }
@@ -101,9 +98,7 @@ pub fn validate_pdb_content(pdb_content: &str) -> VResult<String> {
     if strip(pdb_content).is_empty() {
         return err("PDB content cannot be empty.".into());
     }
-    let has_atoms = splitlines(strip(pdb_content))
-        .iter()
-        .any(|l| l.starts_with("ATOM") || l.starts_with("HETATM"));
+    let has_atoms = splitlines(strip(pdb_content)).iter().any(|l| l.starts_with("ATOM") || l.starts_with("HETATM"));
     if !has_atoms {
         return err("No ATOM or HETATM records found in PDB content. Expected standard PDB format.".into());
     }

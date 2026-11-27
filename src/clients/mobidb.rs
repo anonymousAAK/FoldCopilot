@@ -9,10 +9,7 @@ use crate::context::{Ctx, read_cache, sha256_prefix, write_cache};
 use crate::util::py;
 
 fn cache_path(ctx: &Ctx, uniprot_id: &str) -> PathBuf {
-    ctx.cache_dir("mobidb").join(format!(
-        "{uniprot_id}_{}.json",
-        sha256_prefix(uniprot_id, 12)
-    ))
+    ctx.cache_dir("mobidb").join(format!("{uniprot_id}_{}.json", sha256_prefix(uniprot_id, 12)))
 }
 
 /// Python `d.get(key, default)`: a present key wins even when its value is null.
@@ -22,10 +19,7 @@ fn raw_or(v: &Value, key: &str, default: Value) -> Value {
 
 /// Python `d.get(key, [])` iterated as a list (missing or non-list means no items).
 fn list<'a>(v: Option<&'a Value>, key: &str) -> &'a [Value] {
-    v.and_then(|v| v.get(key))
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+    v.and_then(|v| v.get(key)).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
 }
 
 /// Hashable identity for a (start, end) pair: numbers compare by value (Python `1 == 1.0`).
@@ -60,18 +54,13 @@ pub async fn get_mobidb_regions(ctx: &Ctx, uniprot_id: &str) -> Result<Vec<Value
 
     let mut regions: Vec<Value> = Vec::new();
     for entry in entries {
-        let disorder = entry
-            .get("mobidb_consensus")
-            .and_then(|c| c.get("disorder"));
+        let disorder = entry.get("mobidb_consensus").and_then(|c| c.get("disorder"));
 
         // Consensus disorder predictors.
         for feature in list(disorder, "predictors") {
             for region in list(Some(feature), "regions") {
                 let mut item = Map::new();
-                item.insert(
-                    "start".into(),
-                    region.get(0).cloned().unwrap_or(Value::Null),
-                );
+                item.insert("start".into(), region.get(0).cloned().unwrap_or(Value::Null));
                 item.insert("end".into(), region.get(1).cloned().unwrap_or(Value::Null));
                 item.insert("annotation".into(), json!("disorder"));
                 let method = py::py_str(&raw_or(feature, "method", json!("consensus")));
@@ -84,10 +73,7 @@ pub async fn get_mobidb_regions(ctx: &Ctx, uniprot_id: &str) -> Result<Vec<Value
         for feature in list(disorder, "curated") {
             for region in list(Some(feature), "regions") {
                 let mut item = Map::new();
-                item.insert(
-                    "start".into(),
-                    region.get(0).cloned().unwrap_or(Value::Null),
-                );
+                item.insert("start".into(), region.get(0).cloned().unwrap_or(Value::Null));
                 item.insert("end".into(), region.get(1).cloned().unwrap_or(Value::Null));
                 item.insert("annotation".into(), json!("disorder_curated"));
                 let source = py::py_str(&raw_or(feature, "source", json!("curated")));
@@ -101,10 +87,7 @@ pub async fn get_mobidb_regions(ctx: &Ctx, uniprot_id: &str) -> Result<Vec<Value
     let mut seen = HashSet::new();
     let mut unique = Vec::new();
     for r in regions {
-        let key = (
-            dedupe_key(&raw_or(&r, "start", Value::Null)),
-            dedupe_key(&raw_or(&r, "end", Value::Null)),
-        );
+        let key = (dedupe_key(&raw_or(&r, "start", Value::Null)), dedupe_key(&raw_or(&r, "end", Value::Null)));
         if seen.insert(key) {
             unique.push(r);
         }
@@ -159,11 +142,7 @@ mod tests {
         let server = MockServer::start().await;
         let tmp = tempfile::tempdir().unwrap();
         let ctx = Ctx::new(tmp.path().to_path_buf(), Endpoints::mock(&server.uri()));
-        Mock::given(method("GET"))
-            .and(path("/mobidb"))
-            .respond_with(ResponseTemplate::new(404))
-            .mount(&server)
-            .await;
+        Mock::given(method("GET")).and(path("/mobidb")).respond_with(ResponseTemplate::new(404)).mount(&server).await;
 
         assert!(get_mobidb_regions(&ctx, "P99999").await.unwrap().is_empty());
         assert!(cache_path(&ctx, "P99999").exists());

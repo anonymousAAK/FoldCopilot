@@ -67,11 +67,7 @@ pub fn float_repr(x: f64) -> String {
         };
         format!("{sign}{body}")
     } else {
-        let m = if digits.len() > 1 {
-            format!("{}.{}", &digits[..1], &digits[1..])
-        } else {
-            digits.clone()
-        };
+        let m = if digits.len() > 1 { format!("{}.{}", &digits[..1], &digits[1..]) } else { digits.clone() };
         let es = if exp < 0 { format!("-{:02}", -exp) } else { format!("+{:02}", exp) };
         format!("{sign}{m}e{es}")
     }
@@ -104,10 +100,7 @@ pub fn py_repr(v: &Value) -> String {
         Value::Array(a) => format!("[{}]", a.iter().map(py_repr).collect::<Vec<_>>().join(", ")),
         Value::Object(o) => format!(
             "{{{}}}",
-            o.iter()
-                .map(|(k, v)| format!("{}: {}", repr_str(k), py_repr(v)))
-                .collect::<Vec<_>>()
-                .join(", ")
+            o.iter().map(|(k, v)| format!("{}: {}", repr_str(k), py_repr(v))).collect::<Vec<_>>().join(", ")
         ),
     }
 }
@@ -137,10 +130,7 @@ pub fn repr_str(s: &str) -> String {
 
 /// Python `repr(list_of_str)`, e.g. `['boltz2', 'openfold3']`.
 pub fn repr_str_list<S: AsRef<str>>(items: &[S]) -> String {
-    format!(
-        "[{}]",
-        items.iter().map(|s| repr_str(s.as_ref())).collect::<Vec<_>>().join(", ")
-    )
+    format!("[{}]", items.iter().map(|s| repr_str(s.as_ref())).collect::<Vec<_>>().join(", "))
 }
 
 /// Python truthiness of a JSON value.
@@ -189,10 +179,7 @@ pub fn truncate_chars(s: &str, n: usize) -> &str {
 }
 
 fn is_line_break(c: char) -> bool {
-    matches!(
-        c,
-        '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}'
-    )
+    matches!(c, '\n' | '\r' | '\x0b' | '\x0c' | '\x1c' | '\x1d' | '\x1e' | '\u{85}' | '\u{2028}' | '\u{2029}')
 }
 
 /// Python `str.splitlines()` (no line endings kept).
@@ -236,18 +223,14 @@ pub fn strip(s: &str) -> &str {
 pub fn parse_int(s: &str) -> anyhow::Result<i64> {
     let t = strip(s);
     let cleaned: String = t.chars().filter(|c| *c != '_').collect();
-    cleaned
-        .parse::<i64>()
-        .map_err(|_| anyhow::anyhow!("invalid literal for int() with base 10: {}", repr_str(s)))
+    cleaned.parse::<i64>().map_err(|_| anyhow::anyhow!("invalid literal for int() with base 10: {}", repr_str(s)))
 }
 
 /// Python `float(s.strip())` with the same error message on failure.
 pub fn parse_float(s: &str) -> anyhow::Result<f64> {
     let t = strip(s);
     let cleaned: String = t.chars().filter(|c| *c != '_').collect();
-    cleaned
-        .parse::<f64>()
-        .map_err(|_| anyhow::anyhow!("could not convert string to float: {}", repr_str(s)))
+    cleaned.parse::<f64>().map_err(|_| anyhow::anyhow!("could not convert string to float: {}", repr_str(s)))
 }
 
 /// Python `str.isalnum()` (false for the empty string).

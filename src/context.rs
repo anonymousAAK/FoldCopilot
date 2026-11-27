@@ -134,10 +134,8 @@ impl Ctx {
         let status = resp.status().as_u16();
         let reason = resp.status().canonical_reason().unwrap_or("").to_string();
         let final_url = resp.url().to_string();
-        let text = resp
-            .text()
-            .await
-            .map_err(|e| RequestError { message: request_error_message(&e), url: url.to_string() })?;
+        let text =
+            resp.text().await.map_err(|e| RequestError { message: request_error_message(&e), url: url.to_string() })?;
         Ok(HttpResponse { status, reason, url: final_url, text })
     }
 }
@@ -166,7 +164,9 @@ impl HttpResponse {
     /// Equivalent of `httpx.Response.raise_for_status()` for 4xx/5xx responses.
     pub fn raise_for_status(&self) -> Result<()> {
         if self.status >= 400 {
-            return Err(HttpStatusError { status: self.status, reason: self.reason.clone(), url: self.url.clone() }.into());
+            return Err(
+                HttpStatusError { status: self.status, reason: self.reason.clone(), url: self.url.clone() }.into()
+            );
         }
         Ok(())
     }
@@ -253,10 +253,10 @@ pub fn expand_tilde(p: &str) -> PathBuf {
     if p == "~" {
         return dirs::home_dir().unwrap_or_else(|| PathBuf::from(p));
     }
-    if let Some(rest) = p.strip_prefix("~/") {
-        if let Some(home) = dirs::home_dir() {
-            return home.join(rest);
-        }
+    if let Some(rest) = p.strip_prefix("~/")
+        && let Some(home) = dirs::home_dir()
+    {
+        return home.join(rest);
     }
     PathBuf::from(p)
 }

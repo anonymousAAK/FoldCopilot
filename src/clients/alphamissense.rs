@@ -12,10 +12,7 @@ use crate::context::{Ctx, read_cache, sha256_prefix, write_cache};
 use crate::util::{py, stats};
 
 fn cache_path(ctx: &Ctx, uniprot_id: &str) -> PathBuf {
-    ctx.cache_dir("alphamissense").join(format!(
-        "{uniprot_id}_{}.json",
-        sha256_prefix(uniprot_id, 12)
-    ))
+    ctx.cache_dir("alphamissense").join(format!("{uniprot_id}_{}.json", sha256_prefix(uniprot_id, 12)))
 }
 
 /// Fetch and summarise `{afdb_files}/AF-{id}-F1-aa-substitutions.csv`.
@@ -28,10 +25,7 @@ pub async fn get_missense_predictions(ctx: &Ctx, uniprot_id: &str) -> Result<Val
         return Ok(cached);
     }
 
-    let url = format!(
-        "{}/AF-{uniprot_id}-F1-aa-substitutions.csv",
-        ctx.endpoints.afdb_files
-    );
+    let url = format!("{}/AF-{uniprot_id}-F1-aa-substitutions.csv", ctx.endpoints.afdb_files);
     let resp = ctx.get(&url, 60).await?;
     if resp.status == 404 {
         return Ok(json!({
@@ -120,11 +114,7 @@ pub fn extract_position(variant: &str) -> Option<i64> {
             break;
         }
     }
-    if digits.is_empty() {
-        None
-    } else {
-        digits.parse::<i64>().ok()
-    }
+    if digits.is_empty() { None } else { digits.parse::<i64>().ok() }
 }
 
 /// likely_pathogenic (>= 0.564) / likely_benign (<= 0.34) / ambiguous.
@@ -143,14 +133,8 @@ pub fn compute_fraction(variants: &[Value], classification: &str) -> f64 {
     if variants.is_empty() {
         return 0.0;
     }
-    let count = variants
-        .iter()
-        .filter(|v| {
-            py::get_str(v, "classification")
-                .to_lowercase()
-                .contains(classification)
-        })
-        .count();
+    let count =
+        variants.iter().filter(|v| py::get_str(v, "classification").to_lowercase().contains(classification)).count();
     py::round(count as f64 / variants.len() as f64, 4)
 }
 
@@ -183,10 +167,7 @@ mod tests {
     #[test]
     fn compute_fraction_cases() {
         assert_eq!(compute_fraction(&[], "pathogenic"), 0.0);
-        let all = vec![
-            json!({"classification": "likely_pathogenic"}),
-            json!({"classification": "likely_pathogenic"}),
-        ];
+        let all = vec![json!({"classification": "likely_pathogenic"}), json!({"classification": "likely_pathogenic"})];
         assert_eq!(compute_fraction(&all, "pathogenic"), 1.0);
         let mixed = vec![
             json!({"classification": "likely_pathogenic"}),
@@ -227,10 +208,7 @@ mod tests {
         assert_eq!(result["ambiguous_fraction"], 0.0);
 
         server.reset().await;
-        assert_eq!(
-            get_missense_predictions(&ctx, "P12345").await.unwrap(),
-            result
-        );
+        assert_eq!(get_missense_predictions(&ctx, "P12345").await.unwrap(), result);
     }
 
     #[tokio::test]

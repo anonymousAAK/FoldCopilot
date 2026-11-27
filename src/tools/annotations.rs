@@ -73,10 +73,7 @@ pub fn find_cofactor_pathogenicity_hotspots(missense: &Value, cofactors: &Value)
         let Ok(position) = py::parse_int(pos_str) else {
             continue;
         };
-        let pathogenicity = data
-            .get("mean_pathogenicity")
-            .cloned()
-            .unwrap_or(Value::Null);
+        let pathogenicity = data.get("mean_pathogenicity").cloned().unwrap_or(Value::Null);
         let sort_key = pathogenicity.as_f64().unwrap_or(f64::NEG_INFINITY);
         hotspots.push((
             sort_key,
@@ -94,11 +91,7 @@ pub fn find_cofactor_pathogenicity_hotspots(missense: &Value, cofactors: &Value)
 
     // Stable sort, descending by pathogenicity (like Python's sort(reverse=True)).
     hotspots.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    hotspots
-        .into_iter()
-        .take(HOTSPOT_LIMIT)
-        .map(|(_, v)| v)
-        .collect()
+    hotspots.into_iter().take(HOTSPOT_LIMIT).map(|(_, v)| v).collect()
 }
 
 #[cfg(test)]
@@ -111,10 +104,7 @@ mod tests {
 
     #[test]
     fn no_data() {
-        let result = find_cofactor_pathogenicity_hotspots(
-            &json!({"available": false}),
-            &json!({"available": false}),
-        );
+        let result = find_cofactor_pathogenicity_hotspots(&json!({"available": false}), &json!({"available": false}));
         assert!(result.is_empty());
     }
 
@@ -152,21 +142,8 @@ mod tests {
             result[0]["note"],
             "Likely pathogenic residue in a protein with 1 transplanted cofactor(s). Check 3D proximity to binding sites."
         );
-        let keys: Vec<&str> = result[0]
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(String::as_str)
-            .collect();
-        assert_eq!(
-            keys,
-            [
-                "residue_position",
-                "mean_pathogenicity",
-                "n_cofactors_in_protein",
-                "note"
-            ]
-        );
+        let keys: Vec<&str> = result[0].as_object().unwrap().keys().map(String::as_str).collect();
+        assert_eq!(keys, ["residue_position", "mean_pathogenicity", "n_cofactors_in_protein", "note"]);
     }
 
     #[test]

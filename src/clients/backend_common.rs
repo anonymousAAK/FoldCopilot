@@ -38,10 +38,11 @@ pub fn python_module_available(module: &str) -> bool {
 
 /// Whether a CUDA/ROCm GPU is available (replacement for `torch.cuda.is_available()`).
 pub fn check_gpu() -> bool {
-    if let Ok(out) = std::process::Command::new("nvidia-smi").arg("-L").output() {
-        if out.status.success() && !out.stdout.is_empty() {
-            return true;
-        }
+    if let Ok(out) = std::process::Command::new("nvidia-smi").arg("-L").output()
+        && out.status.success()
+        && !out.stdout.is_empty()
+    {
+        return true;
     }
     std::process::Command::new("rocm-smi").output().map(|o| o.status.success()).unwrap_or(false)
 }

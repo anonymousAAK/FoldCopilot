@@ -77,7 +77,8 @@ pub async fn predict_remote(ctx: &Ctx, input: &PredictionInput, endpoint: &str) 
     if data.get("error") != Some(&Value::Bool(false)) {
         let msg = data.get("message").and_then(Value::as_str).unwrap_or("Remote Boltz-2 prediction failed");
         let stderr = data.get("stderr").and_then(Value::as_str).unwrap_or("");
-        let detail = if stderr.is_empty() { msg.to_string() } else { format!("{msg}: {}", truncate_chars(stderr, 500)) };
+        let detail =
+            if stderr.is_empty() { msg.to_string() } else { format!("{msg}: {}", truncate_chars(stderr, 500)) };
         return fail(detail, elapsed(&started));
     }
     let Some(pdb) = data.get("pdb_content").and_then(Value::as_str) else {
@@ -164,7 +165,11 @@ mod tests {
     async fn remote_failures() {
         let server = MockServer::start().await;
         Mock::given(method("POST"))
-            .respond_with(ResponseTemplate::new(422).set_body_json(json!({"error": true, "message": "Boltz-2 prediction failed", "stderr": "CUDA OOM"})))
+            .respond_with(
+                ResponseTemplate::new(422).set_body_json(
+                    json!({"error": true, "message": "Boltz-2 prediction failed", "stderr": "CUDA OOM"}),
+                ),
+            )
             .mount(&server)
             .await;
         let tmp = tempfile::tempdir().unwrap();

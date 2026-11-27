@@ -29,20 +29,11 @@ fn raw_or(v: &Value, key: &str, default: Value) -> Value {
 
 /// Python formatting of `max_wait`: whole numbers print without a decimal point.
 fn fmt_secs(x: f64) -> String {
-    if x.is_finite() && x.fract() == 0.0 {
-        format!("{}", x as i64)
-    } else {
-        py::float_repr(x)
-    }
+    if x.is_finite() && x.fract() == 0.0 { format!("{}", x as i64) } else { py::float_repr(x) }
 }
 
 /// Submit a search (multipart: file `q`=query.pdb text/plain, `mode`, repeated `database[]`). Returns ticket id.
-pub async fn submit_search(
-    ctx: &Ctx,
-    pdb_content: &str,
-    databases: Option<&[String]>,
-    mode: &str,
-) -> Result<String> {
+pub async fn submit_search(ctx: &Ctx, pdb_content: &str, databases: Option<&[String]>, mode: &str) -> Result<String> {
     let databases: Vec<String> = match databases {
         Some(dbs) => dbs.to_vec(),
         None => DEFAULT_DATABASES.iter().map(|s| s.to_string()).collect(),
@@ -53,28 +44,17 @@ pub async fn submit_search(
     for db in databases {
         form = form.text("database[]", db);
     }
-    let file = reqwest::multipart::Part::text(pdb_content.to_string())
-        .file_name("query.pdb")
-        .mime_str("text/plain")?;
+    let file = reqwest::multipart::Part::text(pdb_content.to_string()).file_name("query.pdb").mime_str("text/plain")?;
     form = form.part("q", file);
 
     let url = format!("{}/ticket", ctx.endpoints.foldseek_api);
-    let resp = ctx
-        .send(
-            ctx.http.post(url.as_str()).multipart(form),
-            &url,
-            SUBMIT_TIMEOUT_SECS,
-        )
-        .await?;
+    let resp = ctx.send(ctx.http.post(url.as_str()).multipart(form), &url, SUBMIT_TIMEOUT_SECS).await?;
     resp.raise_for_status()?;
     let result = resp.json()?;
 
     match py::get(&result, "id").filter(|v| py::truthy(v)) {
         Some(id) => Ok(py::py_str(id)),
-        None => bail!(
-            "Foldseek did not return a ticket ID: {}",
-            py::py_repr(&result)
-        ),
+        None => bail!("Foldseek did not return a ticket ID: {}", py::py_repr(&result)),
     }
 }
 
@@ -117,19 +97,11 @@ pub async fn poll_result(ctx: &Ctx, ticket_id: &str, max_wait_secs: f64) -> Resu
         }
     }
 
-    Err(anyhow!(
-        "Foldseek search timed out after {}s (ticket: {ticket_id})",
-        fmt_secs(max_wait_secs)
-    ))
+    Err(anyhow!("Foldseek search timed out after {}s (ticket: {ticket_id})", fmt_secs(max_wait_secs)))
 }
 
 /// Submit a Foldseek search and wait for results (max_wait 300s).
-pub async fn search_pdb(
-    ctx: &Ctx,
-    pdb_content: &str,
-    databases: Option<&[String]>,
-    mode: &str,
-) -> Result<Value> {
+pub async fn search_pdb(ctx: &Ctx, pdb_content: &str, databases: Option<&[String]>, mode: &str) -> Result<Value> {
     let ticket = submit_search(ctx, pdb_content, databases, mode).await?;
     poll_result(ctx, &ticket, SEARCH_MAX_WAIT_SECS).await
 }
@@ -147,10 +119,7 @@ fn flatten_alignments(db_result: &Value, max_hits: usize) -> Vec<&Value> {
             other => flat.push(other),
         }
     }
-    flat.into_iter()
-        .filter(|v| v.is_object())
-        .take(max_hits)
-        .collect()
+    flat.into_iter().filter(|v| v.is_object()).take(max_hits).collect()
 }
 
 /// `h.get(key) or default` as a number: falsy or missing values take the default.
@@ -177,55 +146,27 @@ pub fn parse_alignments(raw_results: &Value, max_hits: usize) -> Vec<Dict> {
             let mut hit = Map::new();
             hit.insert("database".into(), db_name.clone());
             hit.insert("target".into(), raw_or(alignment, "target", json!("")));
-            hit.insert(
-                "target_description".into(),
-                raw_or(alignment, "tDescription", json!("")),
-            );
+            hit.insert("target_description".into(), raw_or(alignment, "tDescription", json!("")));
             hit.insert("probability".into(), raw_or(alignment, "prob", Value::Null));
             hit.insert("evalue".into(), raw_or(alignment, "eval", Value::Null));
             hit.insert("score".into(), raw_or(alignment, "score", Value::Null));
             hit.insert("tm_score".into(), raw_or(alignment, "tmScore", Value::Null));
-            hit.insert(
-                "aligned_length".into(),
-                raw_or(alignment, "alnLength", Value::Null),
-            );
-            hit.insert(
-                "sequence_identity".into(),
-                raw_or(alignment, "seqId", Value::Null),
-            );
-            hit.insert(
-                "query_start".into(),
-                raw_or(alignment, "qStartPos", Value::Null),
-            );
-            hit.insert(
-                "query_end".into(),
-                raw_or(alignment, "qEndPos", Value::Null),
-            );
-            hit.insert(
-                "target_start".into(),
-                raw_or(alignment, "tStartPos", Value::Null),
-            );
-            hit.insert(
-                "target_end".into(),
-                raw_or(alignment, "tEndPos", Value::Null),
-            );
+            hit.insert("aligned_length".into(), raw_or(alignment, "alnLength", Value::Null));
+            hit.insert("sequence_identity".into(), raw_or(alignment, "seqId", Value::Null));
+            hit.insert("query_start".into(), raw_or(alignment, "qStartPos", Value::Null));
+            hit.insert("query_end".into(), raw_or(alignment, "qEndPos", Value::Null));
+            hit.insert("target_start".into(), raw_or(alignment, "tStartPos", Value::Null));
+            hit.insert("target_end".into(), raw_or(alignment, "tEndPos", Value::Null));
             hits.push(hit);
         }
     }
 
     // Lower e-value first, then higher TM-score. Python's `or` maps 0/None/missing to the defaults.
-    let sort_key = |h: &Dict| {
-        (
-            number_or(h, "evalue", 999.0),
-            -number_or(h, "tm_score", 0.0),
-        )
-    };
+    let sort_key = |h: &Dict| (number_or(h, "evalue", 999.0), -number_or(h, "tm_score", 0.0));
     hits.sort_by(|a, b| {
         let (ea, ta) = sort_key(a);
         let (eb, tb) = sort_key(b);
-        ea.partial_cmp(&eb)
-            .unwrap_or(Ordering::Equal)
-            .then(ta.partial_cmp(&tb).unwrap_or(Ordering::Equal))
+        ea.partial_cmp(&eb).unwrap_or(Ordering::Equal).then(ta.partial_cmp(&tb).unwrap_or(Ordering::Equal))
     });
     hits.truncate(max_hits);
     hits
@@ -300,9 +241,8 @@ mod tests {
 
     #[test]
     fn max_hits_limit() {
-        let alns: Vec<Value> = (0..50)
-            .map(|i| json!({"target": format!("hit_{i}"), "eval": i as f64, "tmScore": 0.5}))
-            .collect();
+        let alns: Vec<Value> =
+            (0..50).map(|i| json!({"target": format!("hit_{i}"), "eval": i as f64, "tmScore": 0.5})).collect();
         let raw = json!({"results": [{"db": "pdb100", "alignments": alns}]});
         assert_eq!(parse_alignments(&raw, 5).len(), 5);
     }
@@ -328,10 +268,8 @@ mod tests {
             {"target": "missing", "tmScore": 0.99}
         ]}]});
         // Missing and zero e-values both rank as 999; the tie breaks on -TM (0.99 before 0.9).
-        let order: Vec<String> = parse_alignments(&raw, 20)
-            .iter()
-            .map(|h| h["target"].as_str().unwrap().to_string())
-            .collect();
+        let order: Vec<String> =
+            parse_alignments(&raw, 20).iter().map(|h| h["target"].as_str().unwrap().to_string()).collect();
         assert_eq!(order, vec!["real", "missing", "zero"]);
     }
 
@@ -404,10 +342,7 @@ mod tests {
         let ctx = ctx_for(&server, &tmp);
         Mock::given(method("GET"))
             .and(path("/foldseek/ticket/bad1"))
-            .respond_with(
-                ResponseTemplate::new(200)
-                    .set_body_json(json!({"status": "ERROR", "error": "boom"})),
-            )
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"status": "ERROR", "error": "boom"})))
             .mount(&server)
             .await;
         let err = poll_result(&ctx, "bad1", 300.0).await.unwrap_err();
@@ -424,12 +359,7 @@ mod tests {
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({"error": "nope"})))
             .mount(&server)
             .await;
-        let err = submit_search(&ctx, "ATOM", None, "3diaa")
-            .await
-            .unwrap_err();
-        assert_eq!(
-            err.to_string(),
-            "Foldseek did not return a ticket ID: {'error': 'nope'}"
-        );
+        let err = submit_search(&ctx, "ATOM", None, "3diaa").await.unwrap_err();
+        assert_eq!(err.to_string(), "Foldseek did not return a ticket ID: {'error': 'nope'}");
     }
 }

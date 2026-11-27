@@ -1,6 +1,6 @@
 //! Therapeutic vertical packs (port of `tools/verticals.py`).
-use anyhow::{anyhow, bail, Result};
-use serde_json::{json, Value};
+use anyhow::{Result, anyhow, bail};
+use serde_json::{Value, json};
 
 use crate::clients::{afdb, alphafill, alphamissense, tmalphafold};
 use crate::context::Ctx;
@@ -24,10 +24,7 @@ fn get_null(v: &Value, key: &str) -> Value {
 
 /// `len(target_confidence.get("hallucination_warnings", []))`.
 fn hallucination_count(report: &Value) -> usize {
-    report
-        .get("hallucination_warnings")
-        .and_then(Value::as_array)
-        .map_or(0, Vec::len)
+    report.get("hallucination_warnings").and_then(Value::as_array).map_or(0, Vec::len)
 }
 
 /// Antibody Pack — comprehensive antibody structure analysis.
@@ -176,11 +173,8 @@ fn kinase_cofactors(cofactors: &Value) -> Result<Value> {
         return Ok(json!({"available": false}));
     }
 
-    let transplants: &[Value] = cofactors
-        .get("transplants")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
+    let transplants: &[Value] =
+        cofactors.get("transplants").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
 
     let mut atp_related: Vec<&Value> = Vec::new();
     for t in transplants {
@@ -197,10 +191,7 @@ fn kinase_cofactors(cofactors: &Value) -> Result<Value> {
     let mut compounds = Vec::with_capacity(atp_related.len());
     for t in &atp_related {
         let compound_id = t.get("compound_id").cloned().unwrap_or(Value::Null);
-        let source_pdb = t
-            .get("source_pdb")
-            .cloned()
-            .ok_or_else(|| anyhow!("'source_pdb'"))?;
+        let source_pdb = t.get("source_pdb").cloned().ok_or_else(|| anyhow!("'source_pdb'"))?;
         compounds.push(json!({
             "compound_id": compound_id,
             "compound_name": get_null(t, "compound_name"),
@@ -256,7 +247,7 @@ pub async fn kinase_analysis(ctx: &Ctx, uniprot_id: &str) -> Result<Value> {
 
     // AlphaFill (cofactors — ATP/ADP binding)
     result["cofactors"] = match alphafill::get_alphafill_data(ctx, uniprot_id).await {
-        Ok(c) => kinase_cofactors(&c).unwrap_or_else(|e| err_value(e)),
+        Ok(c) => kinase_cofactors(&c).unwrap_or_else(err_value),
         Err(e) => err_value(e),
     };
 
@@ -486,9 +477,7 @@ mod tests {
     #[tokio::test]
     async fn full_antibody_has_six_cdrs() {
         let ctx = Ctx::default();
-        let result = antibody_analysis(&ctx, &"A".repeat(130), Some(&"G".repeat(110)), None)
-            .await
-            .unwrap();
+        let result = antibody_analysis(&ctx, &"A".repeat(130), Some(&"G".repeat(110)), None).await.unwrap();
         assert_eq!(result["is_nanobody"], false);
         assert_eq!(result["light_chain_length"], 110);
         assert_eq!(result["predicted_cdrs"].as_array().unwrap().len(), 6);

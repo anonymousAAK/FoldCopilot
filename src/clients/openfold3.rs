@@ -144,6 +144,7 @@ pub fn get_status(ctx: &Ctx) -> Value {
 }
 
 #[cfg(test)]
+#[allow(clippy::await_holding_lock)] // env-var tests are serialised on purpose
 mod tests {
     use super::*;
     use crate::clients::backend_common::test_support::{PathGuard, env_lock, write_script};

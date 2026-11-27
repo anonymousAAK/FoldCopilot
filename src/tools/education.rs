@@ -121,10 +121,7 @@ pub fn explain_pae(mean_pae: f64, context: &str) -> Value {
                 "Moderate confidence in relative positioning. Individual domains ",
                 "are probably correct, but their exact arrangement may be off."
             ),
-            concat!(
-                "Trust individual domain structures but be cautious about ",
-                "inter-domain angles and distances."
-            ),
+            concat!("Trust individual domain structures but be cautious about ", "inter-domain angles and distances."),
         )
     } else if mean_pae < 20.0 {
         (
@@ -244,11 +241,7 @@ pub fn explain_hallucination_warning(af_plddt: f64, idr_source: &str, severity: 
 pub fn explain_confidence_report(report: &Value) -> Value {
     // report.get("overall_mean_plddt", 0): missing or null is treated as 0 for the comparisons,
     // while the echoed value is the original JSON value whenever the key is present.
-    let plddt_json = report
-        .as_object()
-        .and_then(|o| o.get("overall_mean_plddt"))
-        .cloned()
-        .unwrap_or(json!(0));
+    let plddt_json = report.as_object().and_then(|o| o.get("overall_mean_plddt")).cloned().unwrap_or(json!(0));
     let plddt = plddt_json.as_f64().unwrap_or(0.0);
 
     let hallucinations = list_field(report, "hallucination_warnings");
@@ -357,19 +350,11 @@ pub fn explain_confidence_report(report: &Value) -> Value {
     out.insert("plddt_explanation".into(), plddt_explanation);
     out.insert(
         "low_confidence_regions".into(),
-        if low_regions.is_empty() {
-            json!(["None \u{2014} all regions are confident"])
-        } else {
-            json!(low_regions)
-        },
+        if low_regions.is_empty() { json!(["None \u{2014} all regions are confident"]) } else { json!(low_regions) },
     );
     out.insert(
         "hallucination_warnings".into(),
-        if hallucination_summary.is_empty() {
-            json!(["None detected"])
-        } else {
-            json!(hallucination_summary)
-        },
+        if hallucination_summary.is_empty() { json!(["None detected"]) } else { json!(hallucination_summary) },
     );
     out.insert("idr_database_hits".into(), json!(idr_flags.len()));
     out.insert("pae_explanation".into(), pae_explanation);
@@ -379,10 +364,7 @@ pub fn explain_confidence_report(report: &Value) -> Value {
 
 /// `report.get(key, [])` as a list (missing, null or non-list values count as empty).
 fn list_field<'a>(v: &'a Value, key: &str) -> Vec<&'a Value> {
-    py::get(v, key)
-        .and_then(Value::as_array)
-        .map(|a| a.iter().collect())
-        .unwrap_or_default()
+    py::get(v, key).and_then(Value::as_array).map(|a| a.iter().collect()).unwrap_or_default()
 }
 
 /// `d[key]` rendered with Python `str()`; a missing key renders as `None`.
@@ -403,22 +385,12 @@ mod tests {
     fn plddt_buckets_and_fields() {
         let r = explain_plddt(95.0);
         assert_eq!(r["bucket"], "very_high");
-        assert!(
-            r["what_it_means"]
-                .as_str()
-                .unwrap()
-                .contains("backbone AND side-chain")
-        );
+        assert!(r["what_it_means"].as_str().unwrap().contains("backbone AND side-chain"));
         assert!(!r["analogy"].as_str().unwrap().is_empty());
         assert!(!r["citation"].as_str().unwrap().is_empty());
 
         assert_eq!(explain_plddt(80.0)["bucket"], "high");
-        assert!(
-            explain_plddt(80.0)["what_it_means"]
-                .as_str()
-                .unwrap()
-                .contains("backbone")
-        );
+        assert!(explain_plddt(80.0)["what_it_means"].as_str().unwrap().contains("backbone"));
 
         let low = explain_plddt(60.0);
         assert_eq!(low["bucket"], "low");
@@ -434,13 +406,7 @@ mod tests {
 
         for score in [95.0, 80.0, 60.0, 30.0] {
             let r = explain_plddt(score);
-            for key in [
-                "summary",
-                "what_it_means",
-                "what_to_do",
-                "analogy",
-                "citation",
-            ] {
+            for key in ["summary", "what_it_means", "what_to_do", "analogy", "citation"] {
                 assert!(r.get(key).is_some(), "missing {key}");
             }
         }
@@ -449,27 +415,13 @@ mod tests {
     #[test]
     fn plddt_exact_text() {
         let r = explain_plddt(30.0);
-        assert_eq!(
-            r["summary"],
-            "Very low confidence \u{2014} do not interpret"
-        );
+        assert_eq!(r["summary"], "Very low confidence \u{2014} do not interpret");
         assert_eq!(
             r["what_to_do"],
             "IGNORE this region structurally. It is almost certainly intrinsically disordered (no fixed 3D structure), a flexible linker, or a region that only folds upon binding a partner."
         );
         let keys: Vec<&str> = r.as_object().unwrap().keys().map(String::as_str).collect();
-        assert_eq!(
-            keys,
-            [
-                "score",
-                "bucket",
-                "summary",
-                "what_it_means",
-                "what_to_do",
-                "analogy",
-                "citation"
-            ]
-        );
+        assert_eq!(keys, ["score", "bucket", "summary", "what_it_means", "what_to_do", "analogy", "citation"]);
     }
 
     #[test]
@@ -483,45 +435,23 @@ mod tests {
     #[test]
     fn pae_context_notes() {
         let iface = explain_pae(12.0, "interface");
-        assert!(
-            iface["context_note"]
-                .as_str()
-                .unwrap()
-                .to_lowercase()
-                .contains("interface")
-        );
+        assert!(iface["context_note"].as_str().unwrap().to_lowercase().contains("interface"));
         let domain = explain_pae(12.0, "domain");
-        assert!(
-            domain["context_note"]
-                .as_str()
-                .unwrap()
-                .to_lowercase()
-                .contains("domain")
-        );
+        assert!(domain["context_note"].as_str().unwrap().to_lowercase().contains("domain"));
         assert!(explain_pae(12.0, "general")["context_note"].is_null());
     }
 
     #[test]
     fn hallucination_high_and_moderate() {
         let high = explain_hallucination_warning(85.0, "disprot", "high");
-        assert!(
-            high["headline"]
-                .as_str()
-                .unwrap()
-                .contains("CONFIDENTLY WRONG")
-        );
+        assert!(high["headline"].as_str().unwrap().contains("CONFIDENTLY WRONG"));
         assert_eq!(high["severity"], "high");
         assert!(high["explanation"].as_str().unwrap().contains("disprot"));
         assert!(high.get("background").is_some());
         assert!(high["explanation"].as_str().unwrap().contains("(pLDDT 85)"));
 
         let moderate = explain_hallucination_warning(60.0, "mobidb", "moderate");
-        assert!(
-            moderate["headline"]
-                .as_str()
-                .unwrap()
-                .contains("partially wrong")
-        );
+        assert!(moderate["headline"].as_str().unwrap().contains("partially wrong"));
         assert!(moderate["explanation"].as_str().unwrap().contains("mobidb"));
 
         assert!(high["what_to_do"].as_str().unwrap().contains("1."));
@@ -543,12 +473,7 @@ mod tests {
 
     #[test]
     fn verdicts() {
-        let v = |p| {
-            explain_confidence_report(&make_report(p, vec![], vec![]))["verdict"]
-                .as_str()
-                .unwrap()
-                .to_string()
-        };
+        let v = |p| explain_confidence_report(&make_report(p, vec![], vec![]))["verdict"].as_str().unwrap().to_string();
         assert!(v(90.0).contains("HIGH CONFIDENCE"));
         assert!(v(75.0).contains("MODERATE"));
         assert!(v(55.0).contains("LOW CONFIDENCE"));
@@ -575,10 +500,7 @@ mod tests {
     fn no_low_regions_fallback() {
         let r = json!({"overall_mean_plddt": 85.0});
         let out = explain_confidence_report(&r);
-        assert_eq!(
-            out["low_confidence_regions"],
-            json!(["None \u{2014} all regions are confident"])
-        );
+        assert_eq!(out["low_confidence_regions"], json!(["None \u{2014} all regions are confident"]));
         assert_eq!(out["hallucination_warnings"], json!(["None detected"]));
         assert_eq!(out["idr_database_hits"], 0);
     }
@@ -594,10 +516,7 @@ mod tests {
         let r = explain_confidence_report(&make_report(75.0, vec![h], vec![]));
         let first = r["hallucination_warnings"][0].as_str().unwrap();
         assert!(first.contains("DISORDERED"));
-        assert_eq!(
-            first,
-            "Residues 20-40: AF predicts order (pLDDT 85) but disprot says DISORDERED [high severity]"
-        );
+        assert_eq!(first, "Residues 20-40: AF predicts order (pLDDT 85) but disprot says DISORDERED [high severity]");
     }
 
     #[test]
@@ -621,22 +540,13 @@ mod tests {
 
         let h = json!({"start": 1, "end": 2, "af_mean_plddt": 80.0, "idr_source": "mobidb", "severity": "moderate"});
         let flagged = explain_confidence_report(&make_report(85.0, vec![h], vec![]));
-        assert_eq!(
-            flagged["bottom_line"],
-            "Check flagged regions before using."
-        );
+        assert_eq!(flagged["bottom_line"], "Check flagged regions before using.");
 
         let low = explain_confidence_report(&make_report(60.0, vec![], vec![]));
-        assert_eq!(
-            low["bottom_line"],
-            "Consider experimental validation for key regions."
-        );
+        assert_eq!(low["bottom_line"], "Consider experimental validation for key regions.");
 
         let mid = explain_confidence_report(&make_report(75.0, vec![], vec![]));
-        assert_eq!(
-            mid["bottom_line"],
-            "Review the details above for region-specific guidance."
-        );
+        assert_eq!(mid["bottom_line"], "Review the details above for region-specific guidance.");
     }
 
     #[test]

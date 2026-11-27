@@ -4,7 +4,7 @@ use std::path::Path;
 
 use anyhow::Result;
 use indexmap::IndexMap;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::context::expand_tilde;
 use crate::models::ensemble::{AgreementLevel, DisagreementSpan, EnsembleReport, ModelSummary, ResidueDisagreement};
@@ -82,7 +82,13 @@ pub fn compute_rmsd(distances: &IndexMap<i64, f64>) -> f64 {
     mean(&squares).sqrt()
 }
 
-pub fn classify_agreement(plddt_a: f64, plddt_b: f64, ca_distance: Option<f64>, plddt_threshold: f64, distance_threshold: f64) -> AgreementLevel {
+pub fn classify_agreement(
+    plddt_a: f64,
+    plddt_b: f64,
+    ca_distance: Option<f64>,
+    plddt_threshold: f64,
+    distance_threshold: f64,
+) -> AgreementLevel {
     let a_confident = plddt_a >= plddt_threshold;
     let b_confident = plddt_b >= plddt_threshold;
 
@@ -107,7 +113,11 @@ pub fn classify_agreement(plddt_a: f64, plddt_b: f64, ca_distance: Option<f64>, 
 }
 
 /// Contiguous spans of `target_level` (at least `min_length` residues long).
-pub fn find_disagreement_spans(residues: &[ResidueDisagreement], target_level: AgreementLevel, min_length: usize) -> Vec<DisagreementSpan> {
+pub fn find_disagreement_spans(
+    residues: &[ResidueDisagreement],
+    target_level: AgreementLevel,
+    min_length: usize,
+) -> Vec<DisagreementSpan> {
     let mut spans = Vec::new();
     let mut span_start: Option<usize> = None;
 
@@ -116,18 +126,18 @@ pub fn find_disagreement_spans(residues: &[ResidueDisagreement], target_level: A
             if span_start.is_none() {
                 span_start = Some(i);
             }
-        } else if let Some(s) = span_start.take() {
-            if i - s >= min_length {
-                spans.push(make_span(&residues[s..i], target_level));
-            }
+        } else if let Some(s) = span_start.take()
+            && i - s >= min_length
+        {
+            spans.push(make_span(&residues[s..i], target_level));
         }
     }
 
     // Handle span at end.
-    if let Some(s) = span_start {
-        if residues.len() - s >= min_length {
-            spans.push(make_span(&residues[s..], target_level));
-        }
+    if let Some(s) = span_start
+        && residues.len() - s >= min_length
+    {
+        spans.push(make_span(&residues[s..], target_level));
     }
 
     spans
@@ -182,7 +192,13 @@ fn make_span(residues: &[ResidueDisagreement], level: AgreementLevel) -> Disagre
     }
 }
 
-fn generate_interpretation(agreement_frac: f64, disagree_frac: f64, rmsd: Option<f64>, model_a: &str, model_b: &str) -> String {
+fn generate_interpretation(
+    agreement_frac: f64,
+    disagree_frac: f64,
+    rmsd: Option<f64>,
+    model_a: &str,
+    model_b: &str,
+) -> String {
     let mut parts: Vec<String> = Vec::new();
 
     if agreement_frac > 0.9 {
@@ -224,7 +240,14 @@ fn generate_interpretation(agreement_frac: f64, disagree_frac: f64, rmsd: Option
 }
 
 /// EnsembleReport (`model_dump()`) or {"error": ...}.
-pub fn compare_structures(pdb_a: &str, pdb_b: &str, model_a_name: &str, model_b_name: &str, plddt_threshold: f64, distance_threshold: f64) -> Result<Value> {
+pub fn compare_structures(
+    pdb_a: &str,
+    pdb_b: &str,
+    model_a_name: &str,
+    model_b_name: &str,
+    plddt_threshold: f64,
+    distance_threshold: f64,
+) -> Result<Value> {
     // Parse structures (same order as the original, so the first failure is the same).
     let coords_a = parse_ca_coords(pdb_a)?;
     let coords_b = parse_ca_coords(pdb_b)?;
@@ -325,7 +348,14 @@ pub fn compare_structures(pdb_a: &str, pdb_b: &str, model_a_name: &str, model_b_
 }
 
 /// compare_structures on two files (leading `~` expanded); {"error": "File not found: ..."} if missing.
-pub fn compare_by_paths(pdb_path_a: &str, pdb_path_b: &str, model_a_name: &str, model_b_name: &str, plddt_threshold: f64, distance_threshold: f64) -> Result<Value> {
+pub fn compare_by_paths(
+    pdb_path_a: &str,
+    pdb_path_b: &str,
+    model_a_name: &str,
+    model_b_name: &str,
+    plddt_threshold: f64,
+    distance_threshold: f64,
+) -> Result<Value> {
     // `Path("")` is the current directory in Python, which exists.
     let resolve = |p: &str| if p.is_empty() { std::path::PathBuf::from(".") } else { expand_tilde(p) };
     let path_a = resolve(pdb_path_a);
@@ -350,9 +380,7 @@ pub(crate) mod tests {
 
     // Helper: a PDB CA line formatted exactly like the Python `_pdb_ca_line`.
     fn pdb_ca_line(serial: usize, res_name: &str, res_seq: i64, x: f64, y: f64, z: f64, b: f64) -> String {
-        format!(
-            "ATOM  {serial:5}  CA  {res_name:<3} A{res_seq:4}    {x:8.3}{y:8.3}{z:8.3}  1.00{b:6.2}           C"
-        )
+        format!("ATOM  {serial:5}  CA  {res_name:<3} A{res_seq:4}    {x:8.3}{y:8.3}{z:8.3}  1.00{b:6.2}           C")
     }
 
     /// Minimal PDB text. Each tuple: (res_name, res_seq, x, y, z, bfactor).
@@ -466,10 +494,7 @@ END"##;
 
     #[test]
     fn parse_plddt_basic() {
-        let pdb = make_pdb(&[
-            ("ALA", 1, 0.0, 0.0, 0.0, 85.5),
-            ("GLY", 2, 0.0, 0.0, 0.0, 92.3),
-        ]);
+        let pdb = make_pdb(&[("ALA", 1, 0.0, 0.0, 0.0, 85.5), ("GLY", 2, 0.0, 0.0, 0.0, 92.3)]);
         let plddt = parse_plddt_from_pdb(&pdb).unwrap();
         assert_eq!(plddt[&1], 85.5);
         assert_eq!(plddt[&2], 92.3);

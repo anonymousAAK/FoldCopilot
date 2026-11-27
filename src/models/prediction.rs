@@ -170,10 +170,7 @@ impl ReproducibilityManifest {
 
 /// Seconds since the Unix epoch as a float (`time.time()`).
 pub fn now_ts() -> f64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs_f64())
-        .unwrap_or(0.0)
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs_f64()).unwrap_or(0.0)
 }
 
 /// Runtime environment recorded in manifests: the Python interpreter the backend CLIs
@@ -270,7 +267,13 @@ mod tests {
 
     #[test]
     fn licenses() {
-        for b in [PredictionBackend::Boltz2, PredictionBackend::OpenFold3, PredictionBackend::Chai1, PredictionBackend::AqAffinity, PredictionBackend::Protenix] {
+        for b in [
+            PredictionBackend::Boltz2,
+            PredictionBackend::OpenFold3,
+            PredictionBackend::Chai1,
+            PredictionBackend::AqAffinity,
+            PredictionBackend::Protenix,
+        ] {
             assert_eq!(b.license(), LicenseType::CommercialOk);
         }
         assert_eq!(PredictionBackend::Af3.license(), LicenseType::NonCommercial);

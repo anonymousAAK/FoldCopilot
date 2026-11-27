@@ -92,7 +92,8 @@ fn job_failed(name: &str, message: impl Into<String>) -> Value {
 /// Run one Boltz-2 prediction described by `input`.
 pub async fn run_prediction(config: &WorkerConfig, input: &Value) -> Value {
     let name = input.get("name").and_then(Value::as_str).unwrap_or("query").to_string();
-    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) || name.starts_with('.') {
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) || name.starts_with('.')
+    {
         return job_failed(&name, "Invalid job name. Use letters, digits, '-', '_' or '.'.");
     }
     let Some(sequence) = input.get("sequence").and_then(Value::as_str) else {
@@ -103,7 +104,8 @@ pub async fn run_prediction(config: &WorkerConfig, input: &Value) -> Value {
         return job_failed(&name, "Invalid amino acid sequence. Use standard one-letter codes.");
     }
     let int = |k: &str, d: i64| input.get(k).and_then(Value::as_i64).unwrap_or(d);
-    let (recycling, sampling, samples) = (int("recycling_steps", 3), int("sampling_steps", 200), int("diffusion_samples", 1));
+    let (recycling, sampling, samples) =
+        (int("recycling_steps", 3), int("sampling_steps", 200), int("diffusion_samples", 1));
 
     let work_dir = config.work_root.join(format!("foldcopilot-worker-{}", uuid::Uuid::new_v4()));
     let result = predict_in(config, &work_dir, &name, &cleaned, recycling, sampling, samples).await;

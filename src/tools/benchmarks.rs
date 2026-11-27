@@ -1,9 +1,9 @@
 //! Benchmarking harness (port of `tools/benchmarks.py`).
 use std::time::Instant;
 
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
-use serde_json::{json, Map, Value};
+use serde_json::{Map, Value, json};
 
 use crate::models::prediction::now_ts;
 use crate::tools::ensemble::{compute_ca_distances, compute_rmsd, parse_ca_coords, parse_plddt_from_pdb};
@@ -147,9 +147,7 @@ pub fn evaluate_batch(pairs: &[Value]) -> Result<Value> {
     let mut results: Vec<Value> = Vec::with_capacity(pairs.len());
 
     for (i, pair) in pairs.iter().enumerate() {
-        let obj = pair
-            .as_object()
-            .ok_or_else(|| anyhow!("TypeError: benchmark pair {} is not a dict", i + 1))?;
+        let obj = pair.as_object().ok_or_else(|| anyhow!("TypeError: benchmark pair {} is not a dict", i + 1))?;
         let predicted = obj
             .get("predicted_pdb")
             .ok_or_else(|| anyhow!("KeyError: 'predicted_pdb'"))?
@@ -161,10 +159,7 @@ pub fn evaluate_batch(pairs: &[Value]) -> Result<Value> {
             .as_str()
             .ok_or_else(|| anyhow!("reference_pdb must be a string"))?;
         // `pair.get("target_name", f"target_{i+1}")`: a present null stays null.
-        let target = obj
-            .get("target_name")
-            .cloned()
-            .unwrap_or_else(|| json!(format!("target_{}", i + 1)));
+        let target = obj.get("target_name").cloned().unwrap_or_else(|| json!(format!("target_{}", i + 1)));
         results.push(evaluate_structure_pair(predicted, reference, target)?);
     }
 
@@ -177,14 +172,10 @@ pub fn evaluate_batch(pairs: &[Value]) -> Result<Value> {
         })
     } else {
         // Results are our own dicts; a missing or NaN value serialises as null, read back as NaN.
-        let rmsds: Vec<f64> = valid
-            .iter()
-            .map(|r| r.get("ca_rmsd").and_then(Value::as_f64).unwrap_or(f64::NAN))
-            .collect();
-        let gdt_scores: Vec<f64> = valid
-            .iter()
-            .map(|r| r.get("gdt_ts").and_then(Value::as_f64).unwrap_or(f64::NAN))
-            .collect();
+        let rmsds: Vec<f64> =
+            valid.iter().map(|r| r.get("ca_rmsd").and_then(Value::as_f64).unwrap_or(f64::NAN)).collect();
+        let gdt_scores: Vec<f64> =
+            valid.iter().map(|r| r.get("gdt_ts").and_then(Value::as_f64).unwrap_or(f64::NAN)).collect();
         let best = valid[np_argmin(&rmsds)].get("target").cloned().unwrap_or(Value::Null);
         let worst = valid[np_argmax(&rmsds)].get("target").cloned().unwrap_or(Value::Null);
         json!({
@@ -249,11 +240,7 @@ pub fn generate_benchmark_report(batch_results: &Value, dataset_name: &str, back
     let get_or = |obj: &Value, key: &str, default: Value| obj.get(key).cloned().unwrap_or(default);
 
     let summary = get_or(batch_results, "summary", json!({}));
-    let per_target: Vec<Value> = batch_results
-        .get("per_target")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+    let per_target: Vec<Value> = batch_results.get("per_target").and_then(Value::as_array).cloned().unwrap_or_default();
 
     // Leaderboard entry format.
     let leaderboard_entry = json!({
@@ -294,10 +281,7 @@ pub fn generate_benchmark_report(batch_results: &Value, dataset_name: &str, back
         );
     }
 
-    let dataset = benchmark_datasets()
-        .get(dataset_name)
-        .cloned()
-        .unwrap_or_else(|| json!({ "name": dataset_name }));
+    let dataset = benchmark_datasets().get(dataset_name).cloned().unwrap_or_else(|| json!({ "name": dataset_name }));
 
     json!({
         "report_type": "benchmark",
@@ -312,7 +296,7 @@ pub fn generate_benchmark_report(batch_results: &Value, dataset_name: &str, back
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::ensemble::tests::{make_pdb, PDB_A, PDB_B};
+    use crate::tools::ensemble::tests::{PDB_A, PDB_B, make_pdb};
 
     // Fixtures generated from the Python implementation.
     const PY_BM_PAIR: &str = r##"{"target":"t1","aligned_residues":16,"ca_rmsd":2.26,"gdt_ts":0.8125,"gdt_1A":0.75,"gdt_2A":0.75,"gdt_4A":0.75,"gdt_8A":1.0,"mean_ca_distance":1.29,"median_ca_distance":0.3,"max_ca_distance":4.5,"plddt_accuracy_correlation":-0.159,"accuracy_by_plddt_bucket":{"very_high_gt90":{"count":4,"mean_ca_distance":1.15,"fraction_under_2A":0.75},"high_70_90":{"count":9,"mean_ca_distance":1.66,"fraction_under_2A":0.667},"low_50_70":{"count":3,"mean_ca_distance":0.37,"fraction_under_2A":1.0},"very_low_lt50":{"count":0}}}"##;
@@ -379,10 +363,7 @@ mod tests {
 
     #[test]
     fn evaluate_gdt_components() {
-        let pdb = make_pdb(&[
-            ("ALA", 1, 0.0, 0.0, 0.0, 90.0),
-            ("GLY", 2, 3.0, 0.0, 0.0, 80.0),
-        ]);
+        let pdb = make_pdb(&[("ALA", 1, 0.0, 0.0, 0.0, 90.0), ("GLY", 2, 3.0, 0.0, 0.0, 80.0)]);
         let result = evaluate_structure_pair(&pdb, &pdb, json!("target")).unwrap();
         assert_eq!(result["gdt_1A"], json!(1.0));
         assert_eq!(result["gdt_2A"], json!(1.0));
@@ -597,7 +578,9 @@ mod tests {
         assert_eq!(report["leaderboard_entry"]["n_targets"], json!(2));
         assert_eq!(
             report["citation"],
-            json!("If you use this benchmark in your research, please cite: FoldCopilot (https://github.com/adarsh/FoldCopilot)")
+            json!(
+                "If you use this benchmark in your research, please cite: FoldCopilot (https://github.com/adarsh/FoldCopilot)"
+            )
         );
     }
 

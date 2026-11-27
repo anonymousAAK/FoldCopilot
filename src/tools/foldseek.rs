@@ -1,6 +1,6 @@
 //! Foldseek structural search tools (port of `tools/foldseek.py`).
 use anyhow::Result;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::clients::{afdb, foldseek};
 use crate::context::Ctx;
@@ -95,10 +95,7 @@ pub async fn search_confident_homologs(
                 let is_confident = target_mean >= min_plddt;
                 hit.insert("target_uniprot_id".to_string(), json!(target_id));
                 hit.insert("target_mean_plddt".to_string(), py::num(py::round(target_mean, 1)));
-                hit.insert(
-                    "target_confidence".to_string(),
-                    json!(if is_confident { "high" } else { "low" }),
-                );
+                hit.insert("target_confidence".to_string(), json!(if is_confident { "high" } else { "low" }));
                 if is_confident {
                     confident_hits.push(hit);
                 }

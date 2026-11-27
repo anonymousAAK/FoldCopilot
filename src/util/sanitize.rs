@@ -9,7 +9,7 @@ use std::sync::LazyLock;
 use regex::Regex;
 use serde_json::Value;
 
-use super::py::{truncate_chars, Dict};
+use super::py::{Dict, truncate_chars};
 
 /// Max field length to prevent context overflow.
 pub const MAX_FIELD_LENGTH: usize = 10_000;

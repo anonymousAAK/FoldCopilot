@@ -99,7 +99,9 @@ mod otel {
 
     static PROVIDER: OnceLock<SdkTracerProvider> = OnceLock::new();
 
-    pub fn layer<S>(service_name: &str) -> Option<tracing_opentelemetry::OpenTelemetryLayer<S, opentelemetry_sdk::trace::Tracer>>
+    pub fn layer<S>(
+        service_name: &str,
+    ) -> Option<tracing_opentelemetry::OpenTelemetryLayer<S, opentelemetry_sdk::trace::Tracer>>
     where
         S: tracing::Subscriber + for<'span> tracing_subscriber::registry::LookupSpan<'span>,
     {

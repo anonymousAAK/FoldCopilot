@@ -56,11 +56,7 @@ pub async fn get_membrane_topology(ctx: &Ctx, uniprot_id: &str) -> Result<Value>
     }
     let data = resp.json()?;
 
-    let segments: &[Value] = data
-        .get("tm_segments")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
+    let segments: &[Value] = data.get("tm_segments").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
     let tm_segments: Vec<Value> = segments
         .iter()
         .map(|seg| {
@@ -183,10 +179,7 @@ mod tests {
 
         let result = get_membrane_topology(&ctx, "P04637").await.unwrap();
         assert_eq!(result["found"], false);
-        assert_eq!(
-            result["message"],
-            "No TMalphaFold data for P04637. May not be a transmembrane protein."
-        );
+        assert_eq!(result["message"], "No TMalphaFold data for P04637. May not be a transmembrane protein.");
         // Failures are not cached.
         assert!(!cache_path(&ctx, "P04637", "topology").exists());
     }
@@ -214,10 +207,7 @@ mod tests {
         assert_eq!(result["n_tm_segments"], 2);
         assert_eq!(result["topology_type"], "alpha-helical");
         assert_eq!(result["membrane_insertion_angle"], 15.3);
-        assert_eq!(
-            result["tm_segments"][1],
-            json!({"start": 70, "end": 95, "type": "transmembrane"})
-        );
+        assert_eq!(result["tm_segments"][1], json!({"start": 70, "end": 95, "type": "transmembrane"}));
         assert_eq!(result["source"], "TMalphaFold");
 
         server.reset().await;
@@ -265,10 +255,7 @@ mod tests {
         assert_eq!(found["source"], "OPM");
 
         let empty = get_opm_orientation(&ctx, "P04637").await.unwrap();
-        assert_eq!(
-            empty,
-            json!({"uniprot_id": "P04637", "found": false, "message": "No OPM entry for P04637."})
-        );
+        assert_eq!(empty, json!({"uniprot_id": "P04637", "found": false, "message": "No OPM entry for P04637."}));
     }
 
     #[tokio::test]
@@ -308,10 +295,7 @@ mod tests {
         assert_eq!(result["is_transmembrane"], true);
         assert_eq!(result["tmalphaFold"]["n_tm_segments"], 7);
         assert_eq!(result["opm"]["found"], false);
-        assert_eq!(
-            result["interpretation"],
-            "Predicted 7 transmembrane segments. Topology type: alpha-helical."
-        );
+        assert_eq!(result["interpretation"], "Predicted 7 transmembrane segments. Topology type: alpha-helical.");
     }
 
     #[tokio::test]
@@ -332,12 +316,6 @@ mod tests {
 
         let result = get_membrane_context(&ctx, "P04637").await.unwrap();
         assert_eq!(result["is_transmembrane"], false);
-        assert!(
-            result["interpretation"]
-                .as_str()
-                .unwrap()
-                .to_lowercase()
-                .contains("soluble")
-        );
+        assert!(result["interpretation"].as_str().unwrap().to_lowercase().contains("soluble"));
     }
 }

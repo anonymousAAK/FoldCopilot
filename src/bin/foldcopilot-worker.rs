@@ -25,7 +25,9 @@ async fn main() -> anyhow::Result<()> {
                 return Ok(());
             }
             "-h" | "--help" => {
-                println!("Usage: foldcopilot-worker [--host HOST] [--port PORT]\nServes POST /predict, GET /health, GET /ping.");
+                println!(
+                    "Usage: foldcopilot-worker [--host HOST] [--port PORT]\nServes POST /predict, GET /health, GET /ping."
+                );
                 return Ok(());
             }
             other => anyhow::bail!("unknown argument: {other}"),

@@ -9,10 +9,7 @@ use crate::context::{Ctx, read_cache, sha256_prefix, write_cache};
 use crate::util::py;
 
 fn cache_path(ctx: &Ctx, uniprot_id: &str) -> PathBuf {
-    ctx.cache_dir("disprot").join(format!(
-        "{uniprot_id}_{}.json",
-        sha256_prefix(uniprot_id, 12)
-    ))
+    ctx.cache_dir("disprot").join(format!("{uniprot_id}_{}.json", sha256_prefix(uniprot_id, 12)))
 }
 
 /// Python `d.get(key, default)`: a present key wins even when its value is null.
@@ -22,10 +19,7 @@ fn raw_or(v: &Value, key: &str, default: Value) -> Value {
 
 /// Python `d.get(key, [])` iterated as a list (missing or non-list means no items).
 fn list<'a>(v: Option<&'a Value>, key: &str) -> &'a [Value] {
-    v.and_then(|v| v.get(key))
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+    v.and_then(|v| v.get(key)).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
 }
 
 /// Hashable identity for a (start, end) pair: numbers compare by value (Python `1 == 1.0`).
@@ -44,9 +38,7 @@ pub async fn get_disprot_regions(ctx: &Ctx, uniprot_id: &str) -> Result<Vec<Valu
     }
 
     let url = format!("{}/{uniprot_id}", ctx.endpoints.disprot_api);
-    let resp = ctx
-        .get_with_headers(&url, &[("Accept", "application/json")], 30)
-        .await?;
+    let resp = ctx.get_with_headers(&url, &[("Accept", "application/json")], 30).await?;
     if resp.status == 404 {
         write_cache(&cp, &Value::Array(vec![]))?;
         return Ok(vec![]);
@@ -59,10 +51,7 @@ pub async fn get_disprot_regions(ctx: &Ctx, uniprot_id: &str) -> Result<Vec<Valu
     // Consensus structural states.
     let consensus = py::get(&data, "disprot_consensus");
     for region in list(consensus, "structural_state") {
-        if matches!(
-            region.get("type").and_then(Value::as_str),
-            Some("disorder") | Some("D")
-        ) {
+        if matches!(region.get("type").and_then(Value::as_str), Some("disorder") | Some("D")) {
             let mut entry = Map::new();
             entry.insert("start".into(), raw_or(region, "start", Value::Null));
             entry.insert("end".into(), raw_or(region, "end", Value::Null));
@@ -82,14 +71,8 @@ pub async fn get_disprot_regions(ctx: &Ctx, uniprot_id: &str) -> Result<Vec<Valu
             let mut entry = Map::new();
             entry.insert("start".into(), raw_or(ann, "start", Value::Null));
             entry.insert("end".into(), raw_or(ann, "end", Value::Null));
-            entry.insert(
-                "annotation".into(),
-                raw_or(ann, "term_name", json!("disorder")),
-            );
-            entry.insert(
-                "evidence_type".into(),
-                raw_or(ann, "evidence_code", json!("unknown")),
-            );
+            entry.insert("annotation".into(), raw_or(ann, "term_name", json!("disorder")));
+            entry.insert("evidence_type".into(), raw_or(ann, "evidence_code", json!("unknown")));
             // DisProt 2026: IDPO ontology namespace and MIADE evidence details.
             for key in ["term_namespace", "method", "conditions"] {
                 if let Some(v) = py::get(ann, key).filter(|v| py::truthy(v)) {
@@ -104,10 +87,7 @@ pub async fn get_disprot_regions(ctx: &Ctx, uniprot_id: &str) -> Result<Vec<Valu
     let mut seen = HashSet::new();
     let mut unique = Vec::new();
     for r in regions {
-        let key = (
-            dedupe_key(&raw_or(&r, "start", Value::Null)),
-            dedupe_key(&raw_or(&r, "end", Value::Null)),
-        );
+        let key = (dedupe_key(&raw_or(&r, "start", Value::Null)), dedupe_key(&raw_or(&r, "end", Value::Null)));
         if seen.insert(key) {
             unique.push(r);
         }
@@ -176,20 +156,10 @@ mod tests {
             .mount(&server)
             .await;
 
-        assert!(
-            get_disprot_regions(&ctx, "P99999")
-                .await
-                .unwrap()
-                .is_empty()
-        );
+        assert!(get_disprot_regions(&ctx, "P99999").await.unwrap().is_empty());
         assert!(cache_path(&ctx, "P99999").exists());
         server.reset().await;
-        assert!(
-            get_disprot_regions(&ctx, "P99999")
-                .await
-                .unwrap()
-                .is_empty()
-        );
+        assert!(get_disprot_regions(&ctx, "P99999").await.unwrap().is_empty());
     }
 
     #[tokio::test]

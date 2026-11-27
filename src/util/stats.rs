@@ -54,11 +54,7 @@ pub fn median(a: &[f64]) -> f64 {
     let mut v = a.to_vec();
     v.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
     let n = v.len();
-    if n % 2 == 1 {
-        v[n / 2]
-    } else {
-        mean(&[v[n / 2 - 1], v[n / 2]])
-    }
+    if n % 2 == 1 { v[n / 2] } else { mean(&[v[n / 2 - 1], v[n / 2]]) }
 }
 
 /// `np.min`.

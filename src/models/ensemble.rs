@@ -18,13 +18,8 @@ pub enum AgreementLevel {
 }
 
 impl AgreementLevel {
-    pub const ALL: [AgreementLevel; 5] = [
-        Self::StrongAgree,
-        Self::ModerateAgree,
-        Self::Disagree,
-        Self::BothUncertain,
-        Self::SingleModel,
-    ];
+    pub const ALL: [AgreementLevel; 5] =
+        [Self::StrongAgree, Self::ModerateAgree, Self::Disagree, Self::BothUncertain, Self::SingleModel];
 
     pub fn as_str(&self) -> &'static str {
         match self {

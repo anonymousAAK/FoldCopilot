@@ -12,11 +12,8 @@ use crate::util::py::{self, Dict};
 const MANIFEST_FILE: &str = "reproducibility_manifest.json";
 
 /// (key in the output, distribution name used by importlib.metadata).
-const BACKEND_DISTRIBUTIONS: [(&str, &str); 3] = [
-    ("boltz2", "boltz"),
-    ("openfold3", "openfold3"),
-    ("chai1", "chai-lab"),
-];
+const BACKEND_DISTRIBUTIONS: [(&str, &str); 3] =
+    [("boltz2", "boltz"), ("openfold3", "openfold3"), ("chai1", "chai-lab")];
 
 /// Prints `{"boltz2": <version or null>, ...}`, the same lookups the Python implementation made.
 const VERSION_PROBE: &str = r#"import importlib.metadata, json
@@ -50,10 +47,7 @@ pub fn get_current_backend_versions() -> Dict {
 
 fn probe_backend_versions() -> Option<Value> {
     for interpreter in ["python3", "python"] {
-        match Command::new(interpreter)
-            .args(["-P", "-c", VERSION_PROBE])
-            .output()
-        {
+        match Command::new(interpreter).args(["-P", "-c", VERSION_PROBE]).output() {
             Ok(output) => {
                 if !output.status.success() {
                     return None;
@@ -75,11 +69,7 @@ fn scan_manifests(scan_dir: &Path) -> Vec<Value> {
         return Vec::new();
     }
     let mut manifests = Vec::new();
-    for entry in WalkDir::new(scan_dir)
-        .sort_by_file_name()
-        .into_iter()
-        .filter_map(Result::ok)
-    {
+    for entry in WalkDir::new(scan_dir).sort_by_file_name().into_iter().filter_map(Result::ok) {
         if !entry.file_type().is_file() || entry.file_name().to_str() != Some(MANIFEST_FILE) {
             continue;
         }
@@ -91,10 +81,7 @@ fn scan_manifests(scan_dir: &Path) -> Vec<Value> {
             continue;
         };
         data.insert("_manifest_path".into(), json!(path.display().to_string()));
-        let parent = path
-            .parent()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
+        let parent = path.parent().map(|p| p.display().to_string()).unwrap_or_default();
         data.insert("_prediction_dir".into(), json!(parent));
         manifests.push(Value::Object(data));
     }
@@ -126,39 +113,17 @@ fn fold_drift_report(manifests: &[Value], current_versions: &Dict) -> Value {
     let mut unknown = Vec::new();
 
     for m in manifests {
-        let backend = m
-            .get("backend")
-            .cloned()
-            .unwrap_or_else(|| json!("unknown"));
+        let backend = m.get("backend").cloned().unwrap_or_else(|| json!("unknown"));
         let stored = py::get(m, "backend_version");
         let current = installed_version(current_versions, &backend);
 
         let mut entry = Map::new();
         entry.insert("backend".into(), backend.clone());
-        entry.insert(
-            "stored_version".into(),
-            stored.cloned().unwrap_or(Value::Null),
-        );
-        entry.insert(
-            "current_version".into(),
-            current.clone().map(Value::String).unwrap_or(Value::Null),
-        );
-        entry.insert(
-            "input_sequence_hash".into(),
-            m.get("input_sequence_hash")
-                .cloned()
-                .unwrap_or_else(|| json!("")),
-        );
-        entry.insert(
-            "timestamp_utc".into(),
-            m.get("timestamp_utc").cloned().unwrap_or_else(|| json!(0)),
-        );
-        entry.insert(
-            "prediction_dir".into(),
-            m.get("_prediction_dir")
-                .cloned()
-                .unwrap_or_else(|| json!("")),
-        );
+        entry.insert("stored_version".into(), stored.cloned().unwrap_or(Value::Null));
+        entry.insert("current_version".into(), current.clone().map(Value::String).unwrap_or(Value::Null));
+        entry.insert("input_sequence_hash".into(), m.get("input_sequence_hash").cloned().unwrap_or_else(|| json!("")));
+        entry.insert("timestamp_utc".into(), m.get("timestamp_utc").cloned().unwrap_or_else(|| json!(0)));
+        entry.insert("prediction_dir".into(), m.get("_prediction_dir").cloned().unwrap_or_else(|| json!("")));
 
         match (stored, current) {
             (Some(stored), Some(current)) => {
@@ -209,11 +174,7 @@ fn fold_drift_report(manifests: &[Value], current_versions: &Dict) -> Value {
 
 /// `current_versions.get(backend)` as a string; None when the backend is unknown or not installed.
 fn installed_version(versions: &Dict, backend: &Value) -> Option<String> {
-    backend
-        .as_str()
-        .and_then(|b| versions.get(b))
-        .and_then(Value::as_str)
-        .map(str::to_string)
+    backend.as_str().and_then(|b| versions.get(b)).and_then(Value::as_str).map(str::to_string)
 }
 
 /// Check a single prediction's reproducibility manifest for drift.
@@ -237,10 +198,7 @@ pub fn check_prediction_drift(manifest_path: &str) -> Result<Value> {
 
 /// Drift status of one manifest against the given installed versions.
 fn manifest_drift(manifest: &Value, current_versions: &Dict) -> Value {
-    let backend = manifest
-        .get("backend")
-        .cloned()
-        .unwrap_or_else(|| json!("unknown"));
+    let backend = manifest.get("backend").cloned().unwrap_or_else(|| json!("unknown"));
     let Some(stored) = py::get(manifest, "backend_version") else {
         return json!({"drift_status": "unknown", "reason": "No version recorded in manifest."});
     };
@@ -275,11 +233,7 @@ mod tests {
 
     fn versions(boltz2: Option<&str>, openfold3: Option<&str>, chai1: Option<&str>) -> Dict {
         let mut d = Dict::new();
-        for (k, v) in [
-            ("boltz2", boltz2),
-            ("openfold3", openfold3),
-            ("chai1", chai1),
-        ] {
+        for (k, v) in [("boltz2", boltz2), ("openfold3", openfold3), ("chai1", chai1)] {
             d.insert(k.to_string(), v.map(|s| json!(s)).unwrap_or(Value::Null));
         }
         d
@@ -291,10 +245,7 @@ mod tests {
     }
 
     fn ctx_for(tmp: &tempfile::TempDir) -> Ctx {
-        Ctx::new(
-            tmp.path().to_path_buf(),
-            crate::context::Endpoints::default(),
-        )
+        Ctx::new(tmp.path().to_path_buf(), crate::context::Endpoints::default())
     }
 
     #[test]
@@ -364,10 +315,7 @@ mod tests {
         std::fs::write(tmp.path().join("bad").join(MANIFEST_FILE), "{not json").unwrap();
         std::fs::create_dir_all(tmp.path().join("list")).unwrap();
         std::fs::write(tmp.path().join("list").join(MANIFEST_FILE), "[1, 2]").unwrap();
-        write_manifest(
-            &tmp.path().join("good"),
-            &json!({"backend": "chai1", "backend_version": "1"}),
-        );
+        write_manifest(&tmp.path().join("good"), &json!({"backend": "chai1", "backend_version": "1"}));
 
         let manifests = scan_manifests(tmp.path());
         assert_eq!(manifests.len(), 1);
@@ -380,23 +328,10 @@ mod tests {
         write_manifest(&tmp.path().join("b"), &json!({"backend": "b"}));
         write_manifest(&tmp.path().join("a"), &json!({"backend": "a"}));
         let manifests = scan_manifests(tmp.path());
-        let backends: Vec<&str> = manifests
-            .iter()
-            .map(|m| m["backend"].as_str().unwrap())
-            .collect();
+        let backends: Vec<&str> = manifests.iter().map(|m| m["backend"].as_str().unwrap()).collect();
         assert_eq!(backends, ["a", "b"]);
-        assert!(
-            manifests[0]["_manifest_path"]
-                .as_str()
-                .unwrap()
-                .ends_with(MANIFEST_FILE)
-        );
-        assert!(
-            manifests[0]["_prediction_dir"]
-                .as_str()
-                .unwrap()
-                .ends_with("a")
-        );
+        assert!(manifests[0]["_manifest_path"].as_str().unwrap().ends_with(MANIFEST_FILE));
+        assert!(manifests[0]["_prediction_dir"].as_str().unwrap().ends_with("a"));
     }
 
     #[test]
@@ -438,10 +373,7 @@ mod tests {
         assert_eq!(result["status"], "stable");
         assert_eq!(result["stable_count"], 1);
         assert_eq!(result["drifted"], json!([]));
-        assert_eq!(
-            result["recommendation"],
-            "All predictions are consistent with installed backends."
-        );
+        assert_eq!(result["recommendation"], "All predictions are consistent with installed backends.");
     }
 
     #[test]
@@ -449,12 +381,7 @@ mod tests {
         let manifests = vec![json!({"backend_version": "1"})];
         let result = fold_drift_report(&manifests, &versions(None, None, None));
         assert_eq!(result["unknown_count"], 1);
-        let keys: Vec<&str> = result
-            .as_object()
-            .unwrap()
-            .keys()
-            .map(String::as_str)
-            .collect();
+        let keys: Vec<&str> = result.as_object().unwrap().keys().map(String::as_str).collect();
         assert_eq!(
             keys,
             [
@@ -476,10 +403,7 @@ mod tests {
         // Without an argument the scan uses ctx.prediction_dir(), which is empty here.
         let result = check_fold_drift(&ctx, None).unwrap();
         assert_eq!(result["status"], "no_predictions");
-        write_manifest(
-            &ctx.prediction_dir().join("p1"),
-            &json!({"backend": "boltz2"}),
-        );
+        write_manifest(&ctx.prediction_dir().join("p1"), &json!({"backend": "boltz2"}));
         let result = check_fold_drift(&ctx, Some("")).unwrap();
         assert_eq!(result["predictions_scanned"], 1);
     }
@@ -488,10 +412,7 @@ mod tests {
     fn prediction_drift_missing_manifest() {
         let result = check_prediction_drift("/nonexistent/path/manifest.json").unwrap();
         assert!(result.get("error").is_some());
-        assert_eq!(
-            result["error"],
-            "Manifest not found: /nonexistent/path/manifest.json"
-        );
+        assert_eq!(result["error"], "Manifest not found: /nonexistent/path/manifest.json");
     }
 
     #[test]
@@ -500,12 +421,7 @@ mod tests {
         let path = tmp.path().join(MANIFEST_FILE);
         std::fs::write(&path, "{oops").unwrap();
         let result = check_prediction_drift(path.to_str().unwrap()).unwrap();
-        assert!(
-            result["error"]
-                .as_str()
-                .unwrap()
-                .starts_with("Invalid JSON in manifest: ")
-        );
+        assert!(result["error"].as_str().unwrap().starts_with("Invalid JSON in manifest: "));
     }
 
     #[test]
@@ -514,8 +430,7 @@ mod tests {
         let path = tmp.path().join(MANIFEST_FILE);
         std::fs::write(
             &path,
-            json!({"backend": "boltz2", "backend_version": "2.0.0", "weights_hash": "abc123"})
-                .to_string(),
+            json!({"backend": "boltz2", "backend_version": "2.0.0", "weights_hash": "abc123"}).to_string(),
         )
         .unwrap();
         let result = check_prediction_drift(path.to_str().unwrap()).unwrap();
@@ -536,43 +451,23 @@ mod tests {
     fn single_manifest_drift_statuses() {
         let installed = versions(Some("2.0.0"), None, None);
 
-        let drifted = manifest_drift(
-            &json!({"backend": "boltz2", "backend_version": "1.0.0", "weights_hash": "w"}),
-            &installed,
-        );
+        let drifted =
+            manifest_drift(&json!({"backend": "boltz2", "backend_version": "1.0.0", "weights_hash": "w"}), &installed);
         assert_eq!(drifted["drift_status"], "drifted");
         assert_eq!(drifted["backend"], "boltz2");
         assert_eq!(drifted["stored_version"], "1.0.0");
         assert_eq!(drifted["current_version"], "2.0.0");
         assert_eq!(drifted["weights_hash"], "w");
-        assert_eq!(
-            drifted["recommendation"],
-            "Re-run prediction with current version for reproducibility."
-        );
+        assert_eq!(drifted["recommendation"], "Re-run prediction with current version for reproducibility.");
 
-        let stable = manifest_drift(
-            &json!({"backend": "boltz2", "backend_version": "2.0.0"}),
-            &installed,
-        );
-        assert_eq!(
-            stable,
-            json!({"drift_status": "stable", "backend": "boltz2", "version": "2.0.0"})
-        );
+        let stable = manifest_drift(&json!({"backend": "boltz2", "backend_version": "2.0.0"}), &installed);
+        assert_eq!(stable, json!({"drift_status": "stable", "backend": "boltz2", "version": "2.0.0"}));
 
-        let not_installed = manifest_drift(
-            &json!({"backend": "openfold3", "backend_version": "0.1"}),
-            &installed,
-        );
+        let not_installed = manifest_drift(&json!({"backend": "openfold3", "backend_version": "0.1"}), &installed);
         assert_eq!(not_installed["drift_status"], "unknown");
-        assert_eq!(
-            not_installed["reason"],
-            "openfold3 not currently installed."
-        );
+        assert_eq!(not_installed["reason"], "openfold3 not currently installed.");
 
         let missing_backend = manifest_drift(&json!({"backend_version": "0.1"}), &installed);
-        assert_eq!(
-            missing_backend["reason"],
-            "unknown not currently installed."
-        );
+        assert_eq!(missing_backend["reason"], "unknown not currently installed.");
     }
 }

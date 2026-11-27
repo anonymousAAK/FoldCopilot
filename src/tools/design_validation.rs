@@ -1,7 +1,7 @@
 //! Design validation (port of `tools/design_validation.py`).
-use anyhow::{anyhow, Result};
+use anyhow::{Result, anyhow};
 use indexmap::IndexMap;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::util::py::{parse_float, parse_int, round, slice, splitlines, strip};
 
@@ -145,7 +145,9 @@ fn design_guidance(tool: &str, mean_conf: f64, very_low_pct: f64, n_regions: usi
         }
     } else if tool_lower.contains("proteinmpnn") || tool_lower.contains("ligandmpnn") {
         guidance.push("Sequence design output: re-predict structure with Boltz-2 to verify the designed sequence folds as intended.".into());
-        guidance.push("Compare designed vs target structure using compare_predictions() for self-consistency check.".into());
+        guidance.push(
+            "Compare designed vs target structure using compare_predictions() for self-consistency check.".into(),
+        );
     } else {
         guidance.push("Re-predict this design with at least 2 backends (e.g., Boltz-2 + Protenix-v2) and check ensemble agreement.".into());
     }
@@ -233,10 +235,7 @@ END"##;
     fn empty_pdb() {
         let result = validate_design("HEADER\nEND", "unknown", "").unwrap();
         assert_eq!(result["status"], json!("error"));
-        assert_eq!(
-            result["message"],
-            json!("No CA atoms found in PDB content. Ensure valid PDB format.")
-        );
+        assert_eq!(result["message"], json!("No CA atoms found in PDB content. Ensure valid PDB format."));
     }
 
     #[test]
@@ -278,7 +277,9 @@ END"##;
         assert_eq!(result["verdict"], json!("moderate_quality"));
         assert_eq!(
             result["recommendation"],
-            json!("Re-predict with Boltz-2 or Protenix-v2 and compare via compare_predictions() for ensemble validation.")
+            json!(
+                "Re-predict with Boltz-2 or Protenix-v2 and compare via compare_predictions() for ensemble validation."
+            )
         );
     }
 

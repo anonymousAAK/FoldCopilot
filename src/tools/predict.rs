@@ -120,7 +120,13 @@ pub async fn predict_structure(ctx: &Ctx, args: PredictArgs, progress: Option<Pr
     );
 
     let result = match backend {
-        PredictionBackend::Boltz2 => boltz2::predict_local(ctx, &input).await,
+        PredictionBackend::Boltz2 => match crate::clients::boltz2_remote::endpoint() {
+            // No local boltz, but a remote foldcopilot-worker is configured.
+            Some(ep) if crate::clients::backend_common::which("boltz").is_none() => {
+                crate::clients::boltz2_remote::predict_remote(ctx, &input, &ep).await
+            }
+            _ => boltz2::predict_local(ctx, &input).await,
+        },
         PredictionBackend::OpenFold3 => openfold3::predict_local(ctx, &input, false, false).await,
         PredictionBackend::Chai1 => chai1::predict_local(ctx, &input).await,
         PredictionBackend::Protenix => protenix::predict_local(ctx, &input).await,
@@ -197,6 +203,7 @@ pub fn list_backends(ctx: &Ctx) -> Value {
 }
 
 #[cfg(test)]
+#[allow(clippy::await_holding_lock)] // env-var tests are serialised on purpose
 mod tests {
     use super::*;
     use crate::clients::backend_common::test_support::{PathGuard, env_lock, write_script};

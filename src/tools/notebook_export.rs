@@ -22,10 +22,7 @@ fn make_cell_text(cell_type: &str, text: &str) -> Value {
 }
 
 fn lines_of(text: &str) -> Vec<String> {
-    py::splitlines_keepends(text)
-        .into_iter()
-        .map(String::from)
-        .collect()
+    py::splitlines_keepends(text).into_iter().map(String::from).collect()
 }
 
 fn strings(items: &[&str]) -> Vec<String> {
@@ -60,10 +57,7 @@ pub fn export_confidence_notebook(uniprot_id: &str, confidence_report: &Value) -
         ),
         make_cell(
             "code",
-            strings(&[
-                "# Install dependencies\n",
-                "# !pip install foldcopilot httpx numpy matplotlib\n",
-            ]),
+            strings(&["# Install dependencies\n", "# !pip install foldcopilot httpx numpy matplotlib\n"]),
         ),
         make_cell(
             "code",
@@ -118,7 +112,7 @@ pub fn export_confidence_notebook(uniprot_id: &str, confidence_report: &Value) -
                 "ax1.axhline(y=50, color='red', linestyle='--', alpha=0.5, label='>50: low')\n",
                 "ax1.set_xlabel('Residue')\n",
                 "ax1.set_ylabel('pLDDT')\n",
-                &format!("ax1.set_title(f'Per-residue pLDDT \u{2014} {{UNIPROT_ID}}')\n"),
+                "ax1.set_title(f'Per-residue pLDDT \u{2014} {UNIPROT_ID}')\n",
                 "ax1.legend()\n",
                 "\n",
                 "# Histogram\n",
@@ -174,11 +168,7 @@ pub fn export_confidence_notebook(uniprot_id: &str, confidence_report: &Value) -
 }
 
 /// Export benchmark results as a reproducible notebook.
-pub fn export_benchmark_notebook(
-    batch_results: &Value,
-    dataset_name: &str,
-    backend_name: &str,
-) -> Value {
+pub fn export_benchmark_notebook(batch_results: &Value, dataset_name: &str, backend_name: &str) -> Value {
     let cells = vec![
         make_cell(
             "markdown",
@@ -202,11 +192,7 @@ pub fn export_benchmark_notebook(
         make_cell_text("markdown", "## Summary Statistics\n"),
         make_cell(
             "code",
-            strings(&[
-                "summary = results['summary']\n",
-                "for k, v in summary.items():\n",
-                "    print(f'{k}: {v}')\n",
-            ]),
+            strings(&["summary = results['summary']\n", "for k, v in summary.items():\n", "    print(f'{k}: {v}')\n"]),
         ),
         make_cell_text("markdown", "## Per-Target Results\n"),
         make_cell(
@@ -318,10 +304,7 @@ mod tests {
         let cells = cells_of(&result);
         let report_cell = cells
             .iter()
-            .find(|c| {
-                c["source"][0]
-                    == "# FoldCopilot confidence report (cached from original analysis)\n"
-            })
+            .find(|c| c["source"][0] == "# FoldCopilot confidence report (cached from original analysis)\n")
             .unwrap();
         // List-form source: the multi-line JSON stays one element (not split on newlines).
         assert_eq!(report_cell["source"].as_array().unwrap().len(), 3);
@@ -337,22 +320,13 @@ mod tests {
         let cells = cells_of(&result);
         let fetch = cells
             .iter()
-            .find(|c| {
-                c["source"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|l| l.as_str().unwrap().contains("modelCreatedDate"))
-            })
+            .find(|c| c["source"].as_array().unwrap().iter().any(|l| l.as_str().unwrap().contains("modelCreatedDate")))
             .unwrap();
         assert_eq!(
             fetch["source"][4],
             "print(f\"Model: {metadata.get(\\\"modelCreatedDate\\\", \\\"unknown\\\")}\")\n"
         );
-        assert_eq!(
-            fetch["source"][5],
-            "print(f\"Gene: {metadata.get(\\\"gene\\\", \\\"unknown\\\")}\")\n"
-        );
+        assert_eq!(fetch["source"][5], "print(f\"Gene: {metadata.get(\\\"gene\\\", \\\"unknown\\\")}\")\n");
     }
 
     #[test]
@@ -367,25 +341,15 @@ mod tests {
         let result = export_benchmark_notebook(&batch, "casp16", "boltz2");
         assert!(result["filename"].as_str().unwrap().contains("casp16"));
         assert!(result["filename"].as_str().unwrap().contains("boltz2"));
-        assert_eq!(
-            result["filename"],
-            "foldcopilot_benchmark_casp16_boltz2.ipynb"
-        );
+        assert_eq!(result["filename"], "foldcopilot_benchmark_casp16_boltz2.ipynb");
         assert_eq!(result["notebook"]["nbformat"], 4);
         assert!(result["notebook"]["metadata"].get("foldcopilot").is_none());
     }
 
     #[test]
     fn benchmark_has_cells() {
-        let result = export_benchmark_notebook(
-            &json!({"summary": {}, "per_target": []}),
-            "custom",
-            "unknown",
-        );
+        let result = export_benchmark_notebook(&json!({"summary": {}, "per_target": []}), "custom", "unknown");
         assert!(cells_of(&result).len() >= 3);
-        assert_eq!(
-            result["filename"],
-            "foldcopilot_benchmark_custom_unknown.ipynb"
-        );
+        assert_eq!(result["filename"], "foldcopilot_benchmark_custom_unknown.ipynb");
     }
 }

@@ -124,12 +124,7 @@ impl FoldCopilotServer {
         result.map_err(|e| ToolError(format!("Error calling tool '{name}': {e:#}")))
     }
 
-    async fn dispatch(
-        &self,
-        name: &str,
-        a: Args,
-        progress: Option<predict::ProgressSender>,
-    ) -> anyhow::Result<Value> {
+    async fn dispatch(&self, name: &str, a: Args, progress: Option<predict::ProgressSender>) -> anyhow::Result<Value> {
         let ctx = &*self.ctx;
         let v = match name {
             // --- AFDB lookup ---
@@ -254,11 +249,9 @@ impl FoldCopilotServer {
             // --- Education ---
             "explain_score" => education::explain_plddt(a.f64("score")?),
             "explain_pae_score" => education::explain_pae(a.f64("mean_pae")?, &a.str_or("context", "general")?),
-            "explain_hallucination" => education::explain_hallucination_warning(
-                a.f64("af_plddt")?,
-                &a.str("idr_source")?,
-                &a.str("severity")?,
-            ),
+            "explain_hallucination" => {
+                education::explain_hallucination_warning(a.f64("af_plddt")?, &a.str("idr_source")?, &a.str("severity")?)
+            }
             "explain_report" => education::explain_confidence_report(&a.object("confidence_report")?),
 
             // --- Benchmarks ---
@@ -407,7 +400,8 @@ mod tests {
     fn catalogue_matches_server_card() {
         assert_eq!(tools_count(), 34);
         let card: Value = serde_json::from_str(include_str!("../../.well-known/mcp/server-card.json")).unwrap();
-        let mut card_names: Vec<&str> = card["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+        let mut card_names: Vec<&str> =
+            card["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
         let mut names: Vec<&str> = TOOLS.iter().map(|t| t.name.as_ref()).collect();
         names.sort();
         card_names.sort();

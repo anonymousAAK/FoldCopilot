@@ -11,10 +11,7 @@ use crate::context::{Ctx, read_cache, sha256_prefix, write_cache};
 use crate::util::py;
 
 fn cache_path(ctx: &Ctx, uniprot_id: &str) -> PathBuf {
-    ctx.cache_dir("alphafill").join(format!(
-        "{uniprot_id}_{}.json",
-        sha256_prefix(uniprot_id, 12)
-    ))
+    ctx.cache_dir("alphafill").join(format!("{uniprot_id}_{}.json", sha256_prefix(uniprot_id, 12)))
 }
 
 /// Python `d.get(key, default)`: a present key wins even when its value is null.
@@ -44,20 +41,12 @@ pub async fn get_alphafill_data(ctx: &Ctx, uniprot_id: &str) -> Result<Value> {
     resp.raise_for_status()?;
     let data = resp.json()?;
 
-    let hits: &[Value] = data
-        .get("hits")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[]);
+    let hits: &[Value] = data.get("hits").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
     let mut transplants = Vec::with_capacity(hits.len());
     let mut type_summary = Map::new();
     for hit in hits {
         let compound_type = classify_compound(hit);
-        let count = type_summary
-            .get(compound_type)
-            .and_then(Value::as_u64)
-            .unwrap_or(0)
-            + 1;
+        let count = type_summary.get(compound_type).and_then(Value::as_u64).unwrap_or(0) + 1;
         type_summary.insert(compound_type.to_string(), json!(count));
         transplants.push(json!({
             "compound_id": raw_or(hit, "compound_id", json!("")),
@@ -90,15 +79,14 @@ pub fn classify_compound(hit: &Value) -> &'static str {
     let compound_id = py::get_str(hit, "compound_id").to_uppercase();
     // The name check mirrors the Python original; its branch also resolves to "ligand".
     let compound_name = py::get_str(hit, "compound_name").to_lowercase();
-    let _named_ligand = ["inhibitor", "drug", "substrate"]
-        .iter()
-        .any(|kw| compound_name.contains(kw));
+    let _named_ligand = ["inhibitor", "drug", "substrate"].iter().any(|kw| compound_name.contains(kw));
 
     match compound_id.as_str() {
-        "NAD" | "NAP" | "FAD" | "FMN" | "COA" | "SAM" | "SAH" | "PLP" | "TPP" | "HEM" | "HEC"
-        | "BCL" | "CLA" | "FES" | "SF4" | "F3S" => "cofactor",
-        "ZN" | "MG" | "CA" | "FE" | "MN" | "CU" | "CO" | "NI" | "CD" | "NA" | "K" | "FE2"
-        | "MG2" | "CA2" | "ZN2" => "metal_ion",
+        "NAD" | "NAP" | "FAD" | "FMN" | "COA" | "SAM" | "SAH" | "PLP" | "TPP" | "HEM" | "HEC" | "BCL" | "CLA"
+        | "FES" | "SF4" | "F3S" => "cofactor",
+        "ZN" | "MG" | "CA" | "FE" | "MN" | "CU" | "CO" | "NI" | "CD" | "NA" | "K" | "FE2" | "MG2" | "CA2" | "ZN2" => {
+            "metal_ion"
+        }
         "ATP" | "ADP" | "AMP" | "GTP" | "GDP" | "GMP" | "CTP" | "UTP" | "TTP" => "nucleotide",
         "HOH" | "DOD" | "WAT" => "solvent",
         _ => "ligand",
@@ -114,45 +102,18 @@ mod tests {
 
     #[test]
     fn classify_by_id() {
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "NAD"})),
-            "cofactor"
-        );
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "fad"})),
-            "cofactor"
-        );
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "HEM"})),
-            "cofactor"
-        );
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "ZN"})),
-            "metal_ion"
-        );
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "MG"})),
-            "metal_ion"
-        );
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "CA"})),
-            "metal_ion"
-        );
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "ATP"})),
-            "nucleotide"
-        );
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "GTP"})),
-            "nucleotide"
-        );
+        assert_eq!(classify_compound(&json!({"compound_id": "NAD"})), "cofactor");
+        assert_eq!(classify_compound(&json!({"compound_id": "fad"})), "cofactor");
+        assert_eq!(classify_compound(&json!({"compound_id": "HEM"})), "cofactor");
+        assert_eq!(classify_compound(&json!({"compound_id": "ZN"})), "metal_ion");
+        assert_eq!(classify_compound(&json!({"compound_id": "MG"})), "metal_ion");
+        assert_eq!(classify_compound(&json!({"compound_id": "CA"})), "metal_ion");
+        assert_eq!(classify_compound(&json!({"compound_id": "ATP"})), "nucleotide");
+        assert_eq!(classify_compound(&json!({"compound_id": "GTP"})), "nucleotide");
         assert_eq!(classify_compound(&json!({"compound_id": "HOH"})), "solvent");
         assert_eq!(classify_compound(&json!({"compound_id": "XYZ"})), "ligand");
         assert_eq!(classify_compound(&json!({})), "ligand");
-        assert_eq!(
-            classify_compound(&json!({"compound_id": "ABC", "compound_name": "kinase inhibitor"})),
-            "ligand"
-        );
+        assert_eq!(classify_compound(&json!({"compound_id": "ABC", "compound_name": "kinase inhibitor"})), "ligand");
     }
 
     #[tokio::test]
@@ -177,10 +138,7 @@ mod tests {
         let result = get_alphafill_data(&ctx, "P12345").await.unwrap();
         assert_eq!(result["available"], true);
         assert_eq!(result["total_transplants"], 3);
-        assert_eq!(
-            result["type_summary"],
-            json!({"cofactor": 1, "metal_ion": 1, "ligand": 1})
-        );
+        assert_eq!(result["type_summary"], json!({"cofactor": 1, "metal_ion": 1, "ligand": 1}));
         assert_eq!(result["transplants"][0]["compound_type"], "cofactor");
         assert_eq!(result["transplants"][0]["source_pdb"], "1ABC");
         assert_eq!(result["transplants"][1]["compound_name"], "");
@@ -205,10 +163,7 @@ mod tests {
 
         let result = get_alphafill_data(&ctx, "P99999").await.unwrap();
         assert_eq!(result["available"], false);
-        assert_eq!(
-            result["message"],
-            "AlphaFill data not available for this protein."
-        );
+        assert_eq!(result["message"], "AlphaFill data not available for this protein.");
         assert!(!cache_path(&ctx, "P99999").exists());
     }
 }

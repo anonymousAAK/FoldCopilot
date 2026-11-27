@@ -1,14 +1,14 @@
 //! assess_confidence (port of `tools/confidence.py`).
 use std::collections::BTreeSet;
 
-use anyhow::{anyhow, bail, Result};
-use serde_json::{json, Value};
+use anyhow::{Result, anyhow, bail};
+use serde_json::{Value, json};
 
 use crate::clients::{afdb, disprot, mobidb};
 use crate::context::Ctx;
 use crate::models::confidence::{
-    ChainConfidenceSummary, ConfidenceBucket, ConfidenceReport, HallucinationWarning, IdrFlag,
-    LowConfidenceSpan, PaeSummary,
+    ChainConfidenceSummary, ConfidenceBucket, ConfidenceReport, HallucinationWarning, IdrFlag, LowConfidenceSpan,
+    PaeSummary,
 };
 use crate::util::py::{self, Dict};
 use crate::util::stats;
@@ -141,8 +141,7 @@ pub fn build_idr_strategy_note(af2_regions: &[Value], idr_flags: &[IdrFlag]) -> 
 
     if af2_regions.is_empty() {
         parts.push(
-            "No AF2 pLDDT < 50 spans detected — AF2 predicts confident structure throughout the sequence."
-                .to_string(),
+            "No AF2 pLDDT < 50 spans detected — AF2 predicts confident structure throughout the sequence.".to_string(),
         );
         return parts.join(" ");
     }
@@ -263,10 +262,7 @@ pub async fn assess_confidence(ctx: &Ctx, uniprot_id: &str) -> Result<Value> {
     let idr_strategy_note = build_idr_strategy_note(&af2_disorder_regions, &idr_flags);
 
     // Python: str(meta.get("latestVersion", "unknown")); a present JSON null becomes "None".
-    let model_version = meta
-        .get("latestVersion")
-        .cloned()
-        .unwrap_or_else(|| json!("unknown"));
+    let model_version = meta.get("latestVersion").cloned().unwrap_or_else(|| json!("unknown"));
 
     let mut report = ConfidenceReport::new("afdb", vec![chain], mean_plddt, median_plddt);
     report.uniprot_id = Some(uniprot_id.to_string());
@@ -274,11 +270,7 @@ pub async fn assess_confidence(ctx: &Ctx, uniprot_id: &str) -> Result<Value> {
     report.pae_summary = pae_summary;
     report.idr_flags = idr_flags;
     report.hallucination_warnings = hallucination_warnings;
-    report.af2_disorder_regions = if af2_disorder_regions.is_empty() {
-        None
-    } else {
-        Some(af2_disorder_regions)
-    };
+    report.af2_disorder_regions = if af2_disorder_regions.is_empty() { None } else { Some(af2_disorder_regions) };
     report.idr_strategy_note = Some(idr_strategy_note);
     report.confidence_interpretation_note = Some(CONFIDENCE_INTERPRETATION_NOTE.to_string());
     report.add_standard_caveats();
@@ -292,7 +284,7 @@ mod tests {
 
     /// Build a score vector from (value, repeat) runs.
     fn seq(parts: &[(f64, usize)]) -> Vec<f64> {
-        parts.iter().flat_map(|&(v, n)| std::iter::repeat(v).take(n)).collect()
+        parts.iter().flat_map(|&(v, n)| std::iter::repeat_n(v, n)).collect()
     }
 
     fn region(start: i64, end: i64) -> Value {
